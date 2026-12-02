@@ -1,1 +1,20 @@
-
+{
+  "id": 0,
+  "titre": "Photos de Saint-Nicolas",
+  "lieu": "Années 80",
+  "dur": "",
+  "dist": "",
+  "image": "photos1parcours0.jpg",
+  "gps": "",
+  "trace": [],
+  "points": [
+    {
+      "nom": "Saint-Nicolas : Souvenirs des Années 80",
+      "titre_animation": "Replongez dans la magie des années 80 aux côtés du grand Saint-Nicolas et immortalisez ce moment nostalgique comme à l'époque !",
+      "lat": 50.8466,
+      "lng": 4.3528,
+      "video": "photos1parcours0.jpg",
+      "avec_son": false
+    }
+  ]
+}

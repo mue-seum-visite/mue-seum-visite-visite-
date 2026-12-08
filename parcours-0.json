@@ -1,1 +1,41 @@
-
+{
+  "id": 0,
+  "titre": "Dans le regard de Van Gogh",
+  "lieu": "Maison Van Gogh",
+  "dur": "10 min",
+  "dist": "Sur place ou à distance",
+  "image": "Ima.5903.jpg",
+  "gps": "https://www.google.com/maps/search/?api=1&query=50.441343,3.9251733",
+  "trace": [
+    [50.441343, 3.9251733],
+    [50.44169, 3.925692],
+    [50.441593, 3.925542],
+    [50.441525, 3.925394]
+  ],
+  "points": [
+    {
+      "nom": "Le monde à travers ses yeux",
+      "titre_animation": "Oubliez ce que vous croyez savoir et entrez dans la tête de Vincent : découvrez comment la lumière, les couleurs et le moindre mouvement de la nature vibraient pour lui.",
+      "lat": 50.441343,
+      "lng": 3.9251733,
+      "video": "photos1parcours14.mp4",
+      "avec_son": true
+    },
+    {
+      "nom": "Quand le paysage prend vie",
+      "titre_animation": "Là où l'on ne voit qu'un simple décor, Van Gogh ressentait une énergie folle. Laissez le monde extérieur se transformer autour de vous en un tourbillon vivant.",
+      "lat": 50.44169,
+      "lng": 3.925692,
+      "video": "photos2parcours14.mp4",
+      "avec_son": true
+    },
+    {
+      "nom": "Duel de danse dans sa chambre !",
+      "titre_animation": "À vous de jouer ! Entrez dans la célèbre chambre de Vincent et lancez-vous dans un duel de danse endiablé. Cliquez, filmez votre meilleure chorégraphie et partagez votre exploit !",
+      "lat": 50.441593,
+      "lng": 3.925542,
+      "video": "photos3parcours14.mp4",
+      "avec_son": true
+    }
+  ]
+}

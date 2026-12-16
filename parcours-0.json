@@ -1,1 +1,21 @@
-
+{
+  "id": 0,
+  "titre": "Cadeau MUE.SÉUM : Quel tableau célèbre êtes-vous ?",
+  "lieu": "Galerie Temporelle",
+  "dur": "1 min",
+  "dist": "0.0 km",
+  "image": "photos1parcours0.jpg",
+  "gps": "",
+  "trace": [],
+  "mode_sosie": true,
+  "points": [
+    {
+      "nom": "Le Miroir des Maîtres",
+      "titre_animation": "Prenez un selfie : l'intelligence artificielle de MUE.SÉUM analyse vos traits et fouille les collections des grands musées pour trouver votre double d'époque !",
+      "lat": 50.8467,
+      "lng": 4.3525,
+      "video": "",
+      "avec_son": false
+    }
+  ]
+}

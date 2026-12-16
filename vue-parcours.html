@@ -369,11 +369,194 @@
       font-size: 0.8rem;
       cursor: pointer;
     }
+
+    /* ============================================================
+       STYLES EXCLUSIFS ID 0 : SOSIE EN TABLEAU (MUE.SÉUM)
+       ============================================================ */
+    #btn-open-sosie {
+      display: none;
+      position: fixed;
+      top: calc(14px + env(safe-area-inset-top));
+      right: 14px;
+      z-index: 1001;
+      background: linear-gradient(135deg, #d4af37, #f3d266);
+      color: #000;
+      border: 2px solid #fff;
+      padding: 9px 14px;
+      border-radius: 22px;
+      font-weight: 800;
+      font-size: 0.82rem;
+      cursor: pointer;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.7), 0 0 14px rgba(212, 175, 55, 0.75);
+    }
+
+    #sosie-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      background: radial-gradient(circle at top, #1d1b16 0%, #050505 85%);
+      z-index: 99999999;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      box-sizing: border-box;
+      overflow-y: auto;
+    }
+
+    .sosie-header {
+      text-align: center;
+      margin-bottom: 12px;
+      max-width: 380px;
+    }
+    .sosie-header h2 {
+      margin: 0 0 4px 0;
+      font-size: 1.15rem;
+      color: #d4af37;
+    }
+    .sosie-header p {
+      margin: 0;
+      font-size: 0.8rem;
+      color: #ccc;
+    }
+
+    .sosie-camera-box {
+      position: relative;
+      width: 270px;
+      height: 340px;
+      border-radius: 20px;
+      overflow: hidden;
+      border: 3px solid #d4af37;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.85);
+      background: #111;
+    }
+
+    #sosie-video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transform: scaleX(-1);
+    }
+
+    .sosie-scan-line {
+      display: none;
+      position: absolute;
+      left: 0;
+      width: 100%;
+      height: 4px;
+      background: linear-gradient(90deg, transparent, #ffd700, #fff, #ffd700, transparent);
+      box-shadow: 0 0 16px #ffd700, 0 0 30px #d4af37;
+      animation: sosieScanMove 1.2s infinite alternate ease-in-out;
+      z-index: 5;
+    }
+
+    @keyframes sosieScanMove {
+      0% { top: 8%; }
+      100% { top: 92%; }
+    }
+
+    .sosie-scan-status {
+      display: none;
+      position: absolute;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(0, 0, 0, 0.82);
+      color: #ffd700;
+      border: 1px solid #d4af37;
+      padding: 6px 12px;
+      border-radius: 14px;
+      font-size: 0.78rem;
+      font-weight: bold;
+      white-space: nowrap;
+      z-index: 6;
+    }
+
+    #sosie-result-box {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+      max-width: 390px;
+    }
+
+    #sosie-card-canvas {
+      width: 100%;
+      max-width: 370px;
+      border-radius: 16px;
+      border: 2px solid #d4af37;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.9);
+      background: #111;
+    }
+
+    .sosie-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 14px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .btn-sosie-primary {
+      background: #d4af37;
+      color: #000;
+      border: none;
+      padding: 11px 20px;
+      border-radius: 25px;
+      font-weight: 800;
+      font-size: 0.9rem;
+      cursor: pointer;
+      box-shadow: 0 4px 15px rgba(212, 175, 55, 0.45);
+    }
+
+    .btn-sosie-secondary {
+      background: rgba(255,255,255,0.12);
+      color: #fff;
+      border: 1px solid #d4af37;
+      padding: 10px 16px;
+      border-radius: 25px;
+      font-weight: bold;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
   </style>
 </head>
 <body>
 
   <div id="map"></div>
+
+  <!-- BOUTON CADEAU EXCLUSIF ID 0 : SOSIE EN TABLEAU -->
+  <button id="btn-open-sosie" onclick="ouvrirSosieTableau()">🎨 Mon sosie en tableau</button>
+
+  <!-- OVERLAY EXCLUSIF ID 0 : SCANNER & CARTE SOSIE -->
+  <div id="sosie-overlay">
+    <button class="btn-close-ar" onclick="fermerSosieTableau()">❌ Fermer</button>
+
+    <div class="sosie-header" id="sosie-header">
+      <h2>🎨 Quel tableau célèbre êtes-vous ?</h2>
+      <p>Cadrez votre visage (souriez, faites une grimace ou prenez un air mystérieux) et laissez MUE.SÉUM trouver votre double d'époque !</p>
+    </div>
+
+    <div class="sosie-camera-box" id="sosie-camera-box">
+      <video id="sosie-video" playsinline autoplay muted></video>
+      <div class="sosie-scan-line" id="sosie-scan-line"></div>
+      <div class="sosie-scan-status" id="sosie-scan-status">🔍 Analyse des traits...</div>
+    </div>
+
+    <div class="sosie-actions" id="sosie-capture-actions">
+      <button class="btn-sosie-primary" id="btn-lancer-scan" onclick="lancerAnalyseSosie()">✨ Découvrir mon sosie</button>
+    </div>
+
+    <div id="sosie-result-box">
+      <canvas id="sosie-card-canvas"></canvas>
+      <div class="sosie-actions">
+        <button class="btn-sosie-primary" onclick="partagerCarteSosie()">📲 Partager mon sosie</button>
+        <button class="btn-sosie-secondary" onclick="reinitialiserSosie()">🔄 Rejouer</button>
+      </div>
+    </div>
+  </div>
 
   <!-- BULLE GUIDAGE INITIALE SUR LA CARTE -->
   <div id="map-start-hint" class="map-start-hint">
@@ -444,6 +627,10 @@
       const arOverlay = document.getElementById('ar-overlay');
       if (arOverlay && arOverlay.style.display === 'block') {
         fermerExperience();
+      }
+      const sosieOverlay = document.getElementById('sosie-overlay');
+      if (sosieOverlay && sosieOverlay.style.display === 'flex') {
+        fermerSosieTableau();
       }
     };
 
@@ -974,6 +1161,320 @@
         btnRec.textContent = "⏹ Arrêter";
         btnRec.classList.add('recording');
       }
+    }
+
+    /* =====================================================================
+       MODULE EXCLUSIF ID 0 : SOSIE EN TABLEAU (MediaPipe Face Landmarker)
+       ===================================================================== */
+    let sosieStream = null;
+    let faceLandmarkerInstance = null;
+
+    const TABLEAUX_SOSIES = [
+      {
+        id: 'vangogh',
+        titre: 'Autoportrait (1889)',
+        artiste: 'Vincent van Gogh',
+        url: 'https://upload.wikimedia.org/wikipedia/commons/b/b2/Vincent_van_Gogh_-_Self-Portrait_-_Google_Art_Project.jpg',
+        blague: 'Même regard intense et même tourbillon intérieur !'
+      },
+      {
+        id: 'joconde',
+        titre: 'La Joconde (1503)',
+        artiste: 'Léonard de Vinci',
+        url: 'https://upload.wikimedia.org/wikipedia/commons/e/ec/Mona_Lisa%2C_by_Leonardo_da_Vinci%2C_from_C2RMF_retouched.jpg',
+        blague: 'Ce petit sourire énigmatique en dit très long...'
+      },
+      {
+        id: 'perle',
+        titre: 'La Jeune Fille à la perle',
+        artiste: 'Johannes Vermeer',
+        url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/0f/1665_Girl_with_a_Pearl_Earring.jpg/960px-1665_Girl_with_a_Pearl_Earring.jpg',
+        blague: 'Le port de tête et le regard par-dessus l’épaule : parfait.'
+      },
+      {
+        id: 'cri',
+        titre: 'Le Cri (1893)',
+        artiste: 'Edvard Munch',
+        url: 'https://upload.wikimedia.org/wikipedia/commons/f/f4/The_Scream.jpg',
+        blague: 'Quand tu réalises que tu as oublié de fermer le gaz en 1893.'
+      },
+      {
+        id: 'napoleon',
+        titre: 'Bonaparte franchissant les Alpes',
+        artiste: 'Jacques-Louis David',
+        url: 'https://upload.wikimedia.org/wikipedia/commons/b/b2/Jacques-Louis_David_-_Napoleon_Crossing_the_Alps_-_Kunsthistorisches_Museum.jpg',
+        blague: 'Prêt à conquérir l’Europe (ou au moins le parcours suivant).'
+      }
+    ];
+
+    if (parcoursId === '0') {
+      const btnSosie = document.getElementById('btn-open-sosie');
+      if (btnSosie) btnSosie.style.display = 'inline-block';
+    }
+
+    async function chargerFaceLandmarker() {
+      if (faceLandmarkerInstance) return faceLandmarkerInstance;
+      const visionModule = await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21/+esm');
+      const filesetResolver = await visionModule.FilesetResolver.forVisionTasks(
+        'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21/wasm'
+      );
+      faceLandmarkerInstance = await visionModule.FaceLandmarker.createFromOptions(filesetResolver, {
+        baseOptions: {
+          modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task',
+          delegate: 'GPU'
+        },
+        outputFaceBlendshapes: true,
+        runningMode: 'IMAGE',
+        numFaces: 1
+      });
+      return faceLandmarkerInstance;
+    }
+
+    async function ouvrirSosieTableau() {
+      if (parcoursId !== '0') return;
+      const overlay = document.getElementById('sosie-overlay');
+      overlay.style.display = 'flex';
+      history.pushState({ sosieOuvert: true }, '');
+
+      reinitialiserSosie();
+
+      try {
+        sosieStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: 'user', width: { ideal: 720 }, height: { ideal: 960 } },
+          audio: false
+        });
+        const vid = document.getElementById('sosie-video');
+        vid.srcObject = sosieStream;
+        await vid.play();
+        chargerFaceLandmarker().catch(() => {});
+      } catch (err) {
+        alert("Impossible d'accéder à la caméra selfie : " + err.message);
+      }
+    }
+
+    function fermerSosieTableau() {
+      const overlay = document.getElementById('sosie-overlay');
+      if (overlay) overlay.style.display = 'none';
+      if (sosieStream) {
+        sosieStream.getTracks().forEach(t => t.stop());
+        sosieStream = null;
+      }
+    }
+
+    function reinitialiserSosie() {
+      document.getElementById('sosie-camera-box').style.display = 'block';
+      document.getElementById('sosie-capture-actions').style.display = 'flex';
+      document.getElementById('sosie-result-box').style.display = 'none';
+      document.getElementById('sosie-scan-line').style.display = 'none';
+      document.getElementById('sosie-scan-status').style.display = 'none';
+      const btnScan = document.getElementById('btn-lancer-scan');
+      if (btnScan) btnScan.disabled = false;
+    }
+
+    async function lancerAnalyseSosie() {
+      const vid = document.getElementById('sosie-video');
+      if (!vid || vid.readyState < 2) return;
+
+      const btnScan = document.getElementById('btn-lancer-scan');
+      const scanLine = document.getElementById('sosie-scan-line');
+      const scanStatus = document.getElementById('sosie-scan-status');
+
+      btnScan.disabled = true;
+      scanLine.style.display = 'block';
+      scanStatus.style.display = 'block';
+      scanStatus.textContent = '🔍 Analyse des 478 points du visage...';
+
+      // Capture immédiate du selfie miroir
+      const selfieSnap = document.createElement('canvas');
+      selfieSnap.width = vid.videoWidth || 600;
+      selfieSnap.height = vid.videoHeight || 800;
+      const sCtx = selfieSnap.getContext('2d');
+      sCtx.translate(selfieSnap.width, 0);
+      sCtx.scale(-1, 1);
+      sCtx.drawImage(vid, 0, 0, selfieSnap.width, selfieSnap.height);
+
+      let tableauChoisi = TABLEAUX_SOSIES[0];
+      let scoreRessemblance = 91;
+
+      try {
+        const detector = await chargerFaceLandmarker();
+        const detection = detector.detect(selfieSnap);
+
+        if (detection && detection.faceBlendshapes && detection.faceBlendshapes.length > 0) {
+          const shapes = {};
+          detection.faceBlendshapes[0].categories.forEach(c => {
+            shapes[c.categoryName] = c.score;
+          });
+
+          const sourire = ((shapes.mouthSmileLeft || 0) + (shapes.mouthSmileRight || 0)) / 2;
+          const boucheOuverte = shapes.jawOpen || 0;
+          const sourcilsHaut = shapes.browInnerUp || 0;
+
+          // Détection de l'inclinaison / rotation latérale du visage via landmarks
+          let inclinaison = 0;
+          if (detection.faceLandmarks && detection.faceLandmarks[0]) {
+            const lm = detection.faceLandmarks[0];
+            const nez = lm[1];
+            const joueG = lm[234];
+            const joueD = lm[454];
+            const milieu = (joueG.x + joueD.x) / 2;
+            inclinaison = Math.abs(nez.x - milieu) / Math.max(0.01, Math.abs(joueD.x - joueG.x));
+          }
+
+          if (boucheOuverte > 0.35 || sourcilsHaut > 0.45) {
+            tableauChoisi = TABLEAUX_SOSIES[3]; // Le Cri
+            scoreRessemblance = Math.min(98, Math.round(88 + boucheOuverte * 15));
+          } else if (sourire > 0.35) {
+            tableauChoisi = TABLEAUX_SOSIES[1]; // La Joconde
+            scoreRessemblance = Math.min(97, Math.round(87 + sourire * 14));
+          } else if (inclinaison > 0.14) {
+            tableauChoisi = TABLEAUX_SOSIES[2]; // La Jeune Fille à la perle
+            scoreRessemblance = Math.min(96, Math.round(86 + inclinaison * 35));
+          } else if (sourire < 0.12 && sourcilsHaut > 0.18) {
+            tableauChoisi = TABLEAUX_SOSIES[4]; // Napoléon
+            scoreRessemblance = 92;
+          } else {
+            tableauChoisi = TABLEAUX_SOSIES[0]; // Van Gogh
+            scoreRessemblance = 94;
+          }
+        }
+      } catch (e) {
+        tableauChoisi = TABLEAUX_SOSIES[Math.floor(Math.random() * TABLEAUX_SOSIES.length)];
+        scoreRessemblance = 90;
+      }
+
+      setTimeout(() => {
+        scanStatus.textContent = '🖼️ Recherche dans les archives MUE.SÉUM...';
+      }, 1100);
+
+      setTimeout(async () => {
+        await genererCarteSosie(selfieSnap, tableauChoisi, scoreRessemblance);
+        scanLine.style.display = 'none';
+        scanStatus.style.display = 'none';
+        document.getElementById('sosie-camera-box').style.display = 'none';
+        document.getElementById('sosie-capture-actions').style.display = 'none';
+        document.getElementById('sosie-result-box').style.display = 'flex';
+      }, 2400);
+    }
+
+    function chargerImageTableau(url) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => resolve(img);
+        img.onerror = () => resolve(null);
+        img.src = url;
+      });
+    }
+
+    function dessinerImageRecadree(c, img, x, y, w, h) {
+      const ratioImg = img.width / img.height;
+      const ratioZone = w / h;
+      let sx = 0, sy = 0, sw = img.width, sh = img.height;
+      if (ratioImg > ratioZone) {
+        sw = img.height * ratioZone;
+        sx = (img.width - sw) / 2;
+      } else {
+        sh = img.width / ratioZone;
+        sy = (img.height - sh) / 2;
+      }
+      c.drawImage(img, sx, sy, sw, sh, x, y, w, h);
+    }
+
+    async function genererCarteSosie(selfieCanvas, tableau, score) {
+      const card = document.getElementById('sosie-card-canvas');
+      const W = 900;
+      const H = 740;
+      card.width = W;
+      card.height = H;
+      const c = card.getContext('2d');
+
+      // Fond noir profond façon galerie
+      const grad = c.createLinearGradient(0, 0, 0, H);
+      grad.addColorStop(0, '#1c1a15');
+      grad.addColorStop(1, '#070707');
+      c.fillStyle = grad;
+      c.fillRect(0, 0, W, H);
+
+      // Bordure dorée extérieure
+      c.strokeStyle = '#d4af37';
+      c.lineWidth = 8;
+      c.strokeRect(14, 14, W - 28, H - 28);
+
+      // Titre haut
+      c.fillStyle = '#d4af37';
+      c.font = 'bold 30px -apple-system, BlinkMacSystemFont, sans-serif';
+      c.textAlign = 'center';
+      c.fillText(`COMPATIBILITÉ ARTISTIQUE : ${score} %`, W / 2, 68);
+
+      // Deux cadres côte à côte (Selfie à gauche, Tableau à droite)
+      const boxY = 95;
+      const boxW = 395;
+      const boxH = 475;
+      const leftX = 40;
+      const rightX = W - 40 - boxW;
+
+      dessinerImageRecadree(c, selfieCanvas, leftX, boxY, boxW, boxH);
+      c.strokeStyle = '#d4af37';
+      c.lineWidth = 5;
+      c.strokeRect(leftX, boxY, boxW, boxH);
+
+      const peintureImg = await chargerImageTableau(tableau.url);
+      if (peintureImg) {
+        dessinerImageRecadree(c, peintureImg, rightX, boxY, boxW, boxH);
+      } else {
+        c.fillStyle = '#222';
+        c.fillRect(rightX, boxY, boxW, boxH);
+      }
+      c.strokeStyle = '#d4af37';
+      c.lineWidth = 5;
+      c.strokeRect(rightX, boxY, boxW, boxH);
+
+      // Badge central "="
+      c.fillStyle = '#d4af37';
+      c.beginPath();
+      c.arc(W / 2, boxY + boxH / 2, 28, 0, Math.PI * 2);
+      c.fill();
+      c.fillStyle = '#000';
+      c.font = '900 32px -apple-system, sans-serif';
+      c.fillText('≈', W / 2, boxY + boxH / 2 + 11);
+
+      // Nom du tableau & blague d'époque
+      c.fillStyle = '#ffffff';
+      c.font = 'bold 26px -apple-system, sans-serif';
+      c.fillText(`${tableau.titre} — ${tableau.artiste}`, W / 2, 622);
+
+      c.fillStyle = '#e0e0e0';
+      c.font = 'italic 20px -apple-system, sans-serif';
+      c.fillText(`« ${tableau.blague} »`, W / 2, 662);
+
+      // Signature MUE.SÉUM
+      c.fillStyle = '#d4af37';
+      c.font = 'bold 19px -apple-system, sans-serif';
+      c.fillText('✨ MUE.SÉUM — Voyage dans le temps', W / 2, 704);
+    }
+
+    function partagerCarteSosie() {
+      const card = document.getElementById('sosie-card-canvas');
+      card.toBlob(async (blob) => {
+        if (!blob) return;
+        const file = new File([blob], `mueseum-sosie-${Date.now()}.png`, { type: 'image/png' });
+
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          try {
+            await navigator.share({
+              files: [file],
+              title: 'Mon sosie en tableau - MUE.SÉUM',
+              text: 'Regarde le tableau célèbre qui me ressemble sur MUE.SÉUM !'
+            });
+          } catch (e) {}
+        } else {
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = 'mueseum-sosie-tableau.png';
+          a.click();
+        }
+      }, 'image/png');
     }
   </script>
 </body>

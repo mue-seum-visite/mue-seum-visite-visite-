@@ -1176,44 +1176,105 @@
     }
 
     /* =====================================================================
-       MODULE EXCLUSIF ID 0 : SOSIE EN TABLEAU (Bases Musées + MediaPipe)
+       MODULE EXCLUSIF ID 0 : SOSIE EN TABLEAU (Wikimedia CORS + Morphologie)
        ===================================================================== */
     let sosieStream = null;
     let faceLandmarkerInstance = null;
-    const cacheMusees = {};
+    const cacheWikimedia = {};
+    const historiquesUrls = new Set();
 
-    // Galerie de secours immédiate (si réseau lent ou CORS)
+    // Catalogue de secours varié (100 % Wikimedia Commons = CORS autorisé)
     const GALERIE_SECOURS = {
-      surprise: {
-        titre: 'Le Cri (1893)',
-        artiste: 'Edvard Munch — Galerie Nationale',
-        url: 'https://upload.wikimedia.org/wikipedia/commons/f/f4/The_Scream.jpg',
-        blague: 'Quand tu réalises que tu as oublié de fermer le gaz en 1893.'
-      },
-      sourire: {
-        titre: 'La Joconde (1503)',
-        artiste: 'Léonard de Vinci — Musée du Louvre',
-        url: 'https://upload.wikimedia.org/wikipedia/commons/e/ec/Mona_Lisa%2C_by_Leonardo_da_Vinci%2C_from_C2RMF_retouched.jpg',
-        blague: 'Ce petit sourire énigmatique en dit très long...'
-      },
-      profil: {
-        titre: 'La Jeune Fille à la perle (1665)',
-        artiste: 'Johannes Vermeer — Mauritshuis',
-        url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/0f/1665_Girl_with_a_Pearl_Earring.jpg/960px-1665_Girl_with_a_Pearl_Earring.jpg',
-        blague: 'Le port de tête et le regard par-dessus l’épaule : parfait.'
-      },
-      noble: {
-        titre: 'Bonaparte franchissant les Alpes (1801)',
-        artiste: 'Jacques-Louis David — Kunsthistorisches Museum',
-        url: 'https://upload.wikimedia.org/wikipedia/commons/b/b2/Jacques-Louis_David_-_Napoleon_Crossing_the_Alps_-_Kunsthistorisches_Museum.jpg',
-        blague: 'Prêt à conquérir l’Europe (ou au moins le parcours suivant).'
-      },
-      intense: {
-        titre: 'Autoportrait (1889)',
-        artiste: 'Vincent van Gogh — Musée d’Orsay',
-        url: 'https://upload.wikimedia.org/wikipedia/commons/b/b2/Vincent_van_Gogh_-_Self-Portrait_-_Google_Art_Project.jpg',
-        blague: 'Même regard intense et même tourbillon intérieur !'
-      }
+      surprise: [
+        {
+          titre: 'Le Cri (1893)',
+          artiste: 'Edvard Munch — Galerie Nationale',
+          url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/f/f4/The_Scream.jpg/600px-The_Scream.jpg',
+          blague: 'Quand tu réalises que tu as oublié de fermer le gaz en 1893.'
+        },
+        {
+          titre: 'Le Désespéré (1845)',
+          artiste: 'Gustave Courbet — Collection privée',
+          url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/34/Gustave_Courbet_-_Le_D%C3%A9sesp%C3%A9r%C3%A9_%281843%29.jpg/600px-Gustave_Courbet_-_Le_D%C3%A9sesp%C3%A9r%C3%A9_%281843%29.jpg',
+          blague: 'Une intensité dramatique digne des plus grandes scènes !'
+        }
+      ],
+      sourire: [
+        {
+          titre: 'La Joconde (1503)',
+          artiste: 'Léonard de Vinci — Musée du Louvre',
+          url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/ec/Mona_Lisa%2C_by_Leonardo_da_Vinci%2C_from_C2RMF_retouched.jpg/600px-Mona_Lisa%2C_by_Leonardo_da_Vinci%2C_from_C2RMF_retouched.jpg',
+          blague: 'Ce petit sourire énigmatique en dit très long...'
+        },
+        {
+          titre: 'Le Cavalier riant (1624)',
+          artiste: 'Frans Hals — Wallace Collection',
+          url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/54/Frans_Hals_-_The_Laughing_Cavalier_-_Wallace_Collection.jpg/600px-Frans_Hals_-_The_Laughing_Cavalier_-_Wallace_Collection.jpg',
+          blague: 'La bonne humeur incarnée en costume d’époque !'
+        },
+        {
+          titre: 'Autoportrait au chapeau de paille (1782)',
+          artiste: 'Élisabeth Vigée Le Brun — National Gallery',
+          url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/33/Self-portrait_in_a_Straw_Hat_by_Elisabeth-Louise_Vig%C3%A9e-Lebrun.jpg/600px-Self-portrait_in_a_Straw_Hat_by_Elisabeth-Louise_Vig%C3%A9e-Lebrun.jpg',
+          blague: 'Un sourire lumineux qui traverse les siècles !'
+        }
+      ],
+      profil: [
+        {
+          titre: 'La Jeune Fille à la perle (1665)',
+          artiste: 'Johannes Vermeer — Mauritshuis',
+          url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/0f/1665_Girl_with_a_Pearl_Earring.jpg/600px-1665_Girl_with_a_Pearl_Earring.jpg',
+          blague: 'Le port de tête et le regard par-dessus l’épaule : parfait.'
+        },
+        {
+          titre: 'Portrait de Jeanne Hébuterne (1918)',
+          artiste: 'Amedeo Modigliani — Metropolitan Museum',
+          url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a7/Amedeo_Modigliani_-_Jeanne_H%C3%A9buterne_%281918%29.jpg/600px-Amedeo_Modigliani_-_Jeanne_H%C3%A9buterne_%281918%29.jpg',
+          blague: 'Un port de tête élégant tout droit sorti de Montparnasse !'
+        }
+      ],
+      noble: [
+        {
+          titre: 'Bonaparte franchissant les Alpes (1801)',
+          artiste: 'Jacques-Louis David — Kunsthistorisches Museum',
+          url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/b/b2/Jacques-Louis_David_-_Napoleon_Crossing_the_Alps_-_Kunsthistorisches_Museum.jpg/600px-Jacques-Louis_David_-_Napoleon_Crossing_the_Alps_-_Kunsthistorisches_Museum.jpg',
+          blague: 'Prêt à conquérir l’Europe (ou au moins le parcours suivant).'
+        },
+        {
+          titre: 'Portrait de l’artiste (1659)',
+          artiste: 'Rembrandt van Rijn — National Gallery of Art',
+          url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/b/bd/Rembrandt_van_Rijn_-_Self-Portrait_-_Google_Art_Project.jpg/600px-Rembrandt_van_Rijn_-_Self-Portrait_-_Google_Art_Project.jpg',
+          blague: 'Une prestance de maître flamand qui impose le respect.'
+        }
+      ],
+      ovale: [
+        {
+          titre: 'La Dame à l’hermine (1489)',
+          artiste: 'Léonard de Vinci — Musée Czartoryski',
+          url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/f/f9/Lady_with_an_Ermine_-_Leonardo_da_Vinci_-_Google_Art_Project.jpg/600px-Lady_with_an_Ermine_-_Leonardo_da_Vinci_-_Google_Art_Project.jpg',
+          blague: 'Même finesse des traits et même élégance Renaissance !'
+        },
+        {
+          titre: 'Portrait d’homme (1635)',
+          artiste: 'Pierre Paul Rubens — Musée du Louvre',
+          url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/64/Peter_Paul_Rubens_-_Portrait_of_a_Man_-_WGA20366.jpg/600px-Peter_Paul_Rubens_-_Portrait_of_a_Man_-_WGA20366.jpg',
+          blague: 'Un charme baroque tout droit venu d’Anvers !'
+        }
+      ],
+      intense: [
+        {
+          titre: 'Autoportrait (1889)',
+          artiste: 'Vincent van Gogh — Musée d’Orsay',
+          url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/b/b2/Vincent_van_Gogh_-_Self-Portrait_-_Google_Art_Project.jpg/600px-Vincent_van_Gogh_-_Self-Portrait_-_Google_Art_Project.jpg',
+          blague: 'Même regard intense et même tourbillon intérieur !'
+        },
+        {
+          titre: 'Le Fils de l’homme (1964)',
+          artiste: 'René Magritte — Collection privée',
+          url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e5/Magritte_TheSonOfMan.jpg/600px-Magritte_TheSonOfMan.jpg',
+          blague: 'Un mystère surréaliste 100 % belge !'
+        }
+      ]
     };
 
     if (parcoursId === '0') {
@@ -1239,83 +1300,98 @@
       return faceLandmarkerInstance;
     }
 
-    // Interroge les collections ouvertes du Met Museum & de l'Art Institute of Chicago
-    async function chercherPortraitDansMusees(categorie) {
-      const requetes = {
-        surprise: { aic: 'dramatic portrait painting', met: 'portrait', blague: 'Une expression théâtrale digne d’un grand chef-d’œuvre !' },
-        sourire:  { aic: 'smiling portrait painting',  met: 'smiling portrait', blague: 'Ce sourire traverse les siècles sans prendre une ride.' },
-        profil:   { aic: 'profile portrait painting',  met: 'profile portrait', blague: 'Un profil de médaille tout droit sorti d’une galerie !' },
-        noble:    { aic: 'noble portrait painting',    met: 'king portrait', blague: 'Une prestance royale qui impose le respect.' },
-        intense:  { aic: 'self-portrait painting',     met: 'self portrait', blague: 'Un regard profond façon grand maître de la peinture.' }
+    function nettoyerTitreWikimedia(rawTitle) {
+      return rawTitle
+        .replace(/^File:/i, '')
+        .replace(/\.(jpg|jpeg|png|webp)$/i, '')
+        .replace(/_/g, ' ')
+        .trim();
+    }
+
+    function nettoyerHtml(str) {
+      if (!str) return '';
+      const div = document.createElement('div');
+      div.innerHTML = str;
+      return (div.textContent || div.innerText || '').trim();
+    }
+
+    // Interroge les catégories de portraits peints de Wikimedia Commons (100 % CORS)
+    async function chercherPortraitWikimedia(categorie) {
+      const configCategories = {
+        surprise: {
+          cats: ['Category:Portrait_paintings_in_the_Louvre', 'Category:Self-portraits_by_Gustave_Courbet'],
+          blague: 'Une expression théâtrale digne d’un grand chef-d’œuvre !'
+        },
+        sourire: {
+          cats: ['Category:Portrait_paintings_by_Frans_Hals', 'Category:Portrait_paintings_by_Pierre-Auguste_Renoir', 'Category:Portrait_paintings_by_Élisabeth_Vigée_Le_Brun'],
+          blague: 'Ce sourire traverse les siècles sans prendre une ride.'
+        },
+        profil: {
+          cats: ['Category:Portrait_paintings_by_Amedeo_Modigliani', 'Category:Profile_portrait_paintings'],
+          blague: 'Un port de tête élégant tout droit sorti d’une galerie !'
+        },
+        noble: {
+          cats: ['Category:Portrait_paintings_by_Rembrandt', 'Category:Portrait_paintings_by_Jacques-Louis_David', 'Category:Portrait_paintings_by_Anthony_van_Dyck'],
+          blague: 'Une prestance royale qui impose le respect.'
+        },
+        ovale: {
+          cats: ['Category:Portrait_paintings_by_Peter_Paul_Rubens', 'Category:Portrait_paintings_by_Raphael', 'Category:Portrait_paintings_in_the_Louvre'],
+          blague: 'Même harmonie des traits et même allure d’époque !'
+        },
+        intense: {
+          cats: ['Category:Self-portraits_by_Vincent_van_Gogh', 'Category:Portrait_paintings_by_Paul_Cézanne', 'Category:Portrait_paintings_by_Francisco_de_Goya'],
+          blague: 'Un regard profond façon grand maître de la peinture.'
+        }
       };
 
-      const cfg = requetes[categorie] || requetes.intense;
-      if (!cacheMusees[categorie]) cacheMusees[categorie] = [];
+      const cfg = configCategories[categorie] || configCategories.intense;
+      if (!cacheWikimedia[categorie]) cacheWikimedia[categorie] = [];
 
-      // Si on a déjà un lot en mémoire, on pioche au hasard dedans
-      if (cacheMusees[categorie].length > 0) {
-        const idx = Math.floor(Math.random() * cacheMusees[categorie].length);
-        return cacheMusees[categorie].splice(idx, 1)[0];
-      }
+      // Si on n'a plus d'œuvres en réserve pour cette catégorie, on va en chercher 40 sur Wikimedia Commons
+      if (cacheWikimedia[categorie].length === 0) {
+        const catChoisie = cfg.cats[Math.floor(Math.random() * cfg.cats.length)];
+        try {
+          const apiUrl = `https://commons.wikimedia.org/w/api.php?action=query&generator=categorymembers&gcmtitle=${encodeURIComponent(catChoisie)}&gcmtype=file&gcmlimit=45&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=600&format=json&origin=*`;
+          const res = await fetch(apiUrl);
+          const json = await res.json();
+          const pages = json && json.query && json.query.pages ? Object.values(json.query.pages) : [];
 
-      const candidats = [];
-
-      // 1. Art Institute of Chicago (API publique sans clé, images IIIF CC0)
-      try {
-        const resAic = await fetch(
-          `https://api.artic.edu/api/v1/artworks/search?q=${encodeURIComponent(cfg.aic)}&query[term][is_public_domain]=true&fields=id,title,artist_title,date_display,image_id&limit=25`
-        );
-        const jsonAic = await resAic.json();
-        if (jsonAic && Array.isArray(jsonAic.data)) {
-          jsonAic.data.forEach(item => {
-            if (item.image_id && item.title) {
-              candidats.push({
-                titre: `${item.title}${item.date_display ? ' (' + item.date_display + ')' : ''}`,
-                artiste: `${item.artist_title || 'Maître anonyme'} — Art Institute of Chicago`,
-                url: `https://www.artic.edu/iiif/2/${item.image_id}/full/843,/0/default.jpg`,
+          pages.forEach(p => {
+            const info = p.imageinfo && p.imageinfo[0];
+            if (info && info.thumburl && /\.(jpg|jpeg|png)$/i.test(info.url || '')) {
+              const meta = info.extmetadata || {};
+              const titreMeta = nettoyerHtml(meta.ObjectName && meta.ObjectName.value) || nettoyerTitreWikimedia(p.title);
+              const artisteMeta = nettoyerHtml(meta.Artist && meta.Artist.value) || 'Maître des collections';
+              cacheWikimedia[categorie].push({
+                titre: titreMeta,
+                artiste: artisteMeta,
+                url: info.thumburl,
                 blague: cfg.blague
               });
             }
           });
-        }
-      } catch (e) {}
-
-      // 2. Metropolitan Museum of Art (Département Peintures Européennes, Open Access)
-      try {
-        const resMetSearch = await fetch(
-          `https://collectionapi.metmuseum.org/public/collection/v1/search?hasImages=true&departmentId=11&q=${encodeURIComponent(cfg.met)}`
-        );
-        const jsonMetSearch = await resMetSearch.json();
-        if (jsonMetSearch && Array.isArray(jsonMetSearch.objectIDs) && jsonMetSearch.objectIDs.length > 0) {
-          // Sélectionne 6 IDs aléatoires parmi les 60 premiers résultats
-          const pool = jsonMetSearch.objectIDs.slice(0, 60).sort(() => 0.5 - Math.random()).slice(0, 6);
-          const details = await Promise.all(
-            pool.map(oid =>
-              fetch(`https://collectionapi.metmuseum.org/public/collection/v1/objects/${oid}`)
-                .then(r => r.json())
-                .catch(() => null)
-            )
-          );
-          details.forEach(obj => {
-            if (obj && obj.isPublicDomain && obj.primaryImageSmall) {
-              candidats.push({
-                titre: `${obj.title}${obj.objectDate ? ' (' + obj.objectDate + ')' : ''}`,
-                artiste: `${obj.artistDisplayName || 'École européenne'} — The Met Museum`,
-                url: obj.primaryImageSmall,
-                blague: cfg.blague
-              });
-            }
-          });
-        }
-      } catch (e) {}
-
-      if (candidats.length > 0) {
-        cacheMusees[categorie] = candidats;
-        const idx = Math.floor(Math.random() * cacheMusees[categorie].length);
-        return cacheMusees[categorie].splice(idx, 1)[0];
+        } catch (e) {}
       }
 
-      return GALERIE_SECOURS[categorie] || GALERIE_SECOURS.intense;
+      // Filtre les tableaux déjà montrés lors des essais précédents
+      let disponibles = cacheWikimedia[categorie].filter(t => !historiquesUrls.has(t.url));
+      if (disponibles.length === 0) {
+        disponibles = cacheWikimedia[categorie];
+      }
+
+      if (disponibles.length > 0) {
+        const choisi = disponibles[Math.floor(Math.random() * disponibles.length)];
+        historiquesUrls.add(choisi.url);
+        return choisi;
+      }
+
+      // Secours varié (jamais le même deux fois de suite)
+      const secoursListe = GALERIE_SECOURS[categorie] || GALERIE_SECOURS.intense;
+      const secoursDispo = secoursListe.filter(t => !historiquesUrls.has(t.url));
+      const pool = secoursDispo.length > 0 ? secoursDispo : secoursListe;
+      const choisiSecours = pool[Math.floor(Math.random() * pool.length)];
+      historiquesUrls.add(choisiSecours.url);
+      return choisiSecours;
     }
 
     async function ouvrirSosieTableau() {
@@ -1370,7 +1446,7 @@
       btnScan.disabled = true;
       scanLine.style.display = 'block';
       scanStatus.style.display = 'block';
-      scanStatus.textContent = '🔍 Analyse des 478 points du visage...';
+      scanStatus.textContent = '🔍 Mesure de la morphologie du visage...';
 
       // Capture immédiate du selfie miroir
       const selfieSnap = document.createElement('canvas');
@@ -1382,65 +1458,86 @@
       sCtx.drawImage(vid, 0, 0, selfieSnap.width, selfieSnap.height);
 
       let categorie = 'intense';
-      let scoreRessemblance = 92;
+      let scoreRessemblance = 91;
 
       try {
         const detector = await chargerFaceLandmarker();
         const detection = detector.detect(selfieSnap);
+
+        let sourire = 0;
+        let boucheOuverte = 0;
+        let sourcilsHaut = 0;
 
         if (detection && detection.faceBlendshapes && detection.faceBlendshapes.length > 0) {
           const shapes = {};
           detection.faceBlendshapes[0].categories.forEach(c => {
             shapes[c.categoryName] = c.score;
           });
+          sourire = ((shapes.mouthSmileLeft || 0) + (shapes.mouthSmileRight || 0)) / 2;
+          boucheOuverte = shapes.jawOpen || 0;
+          sourcilsHaut = shapes.browInnerUp || 0;
+        }
 
-          const sourire = ((shapes.mouthSmileLeft || 0) + (shapes.mouthSmileRight || 0)) / 2;
-          const boucheOuverte = shapes.jawOpen || 0;
-          const sourcilsHaut = shapes.browInnerUp || 0;
+        // Mesures biométriques sur les 478 repères faciaux pour différencier chaque personne
+        let inclinaison = 0;
+        let ratioAllongement = 1.25;
+        let ratioMachoire = 0.78;
 
-          let inclinaison = 0;
-          if (detection.faceLandmarks && detection.faceLandmarks[0]) {
-            const lm = detection.faceLandmarks[0];
-            const nez = lm[1];
-            const joueG = lm[234];
-            const joueD = lm[454];
-            const milieu = (joueG.x + joueD.x) / 2;
-            inclinaison = Math.abs(nez.x - milieu) / Math.max(0.01, Math.abs(joueD.x - joueG.x));
-          }
+        if (detection && detection.faceLandmarks && detection.faceLandmarks[0]) {
+          const lm = detection.faceLandmarks[0];
+          const nez = lm[1];
+          const front = lm[10];
+          const menton = lm[152];
+          const joueG = lm[234];
+          const joueD = lm[454];
+          const machoireG = lm[172];
+          const machoireD = lm[397];
 
-          if (boucheOuverte > 0.35 || sourcilsHaut > 0.45) {
-            categorie = 'surprise';
-            scoreRessemblance = Math.min(98, Math.round(88 + boucheOuverte * 15));
-          } else if (sourire > 0.32) {
-            categorie = 'sourire';
-            scoreRessemblance = Math.min(97, Math.round(87 + sourire * 14));
-          } else if (inclinaison > 0.14) {
-            categorie = 'profil';
-            scoreRessemblance = Math.min(96, Math.round(86 + inclinaison * 35));
-          } else if (sourire < 0.12 && sourcilsHaut > 0.18) {
-            categorie = 'noble';
-            scoreRessemblance = 93;
-          } else {
-            categorie = 'intense';
-            scoreRessemblance = 94;
-          }
+          const largeurVisage = Math.max(0.01, Math.hypot(joueD.x - joueG.x, joueD.y - joueG.y));
+          const hauteurVisage = Math.max(0.01, Math.hypot(menton.x - front.x, menton.y - front.y));
+          const largeurMachoire = Math.hypot(machoireD.x - machoireG.x, machoireD.y - machoireG.y);
+
+          const milieu = (joueG.x + joueD.x) / 2;
+          inclinaison = Math.abs(nez.x - milieu) / largeurVisage;
+          ratioAllongement = hauteurVisage / largeurVisage;
+          ratioMachoire = largeurMachoire / largeurVisage;
+        }
+
+        if (boucheOuverte > 0.30 || sourcilsHaut > 0.42) {
+          categorie = 'surprise';
+          scoreRessemblance = Math.min(98, Math.round(88 + boucheOuverte * 16));
+        } else if (sourire > 0.26) {
+          categorie = 'sourire';
+          scoreRessemblance = Math.min(97, Math.round(87 + sourire * 15));
+        } else if (inclinaison > 0.12) {
+          categorie = 'profil';
+          scoreRessemblance = Math.min(96, Math.round(86 + inclinaison * 38));
+        } else if (ratioAllongement > 1.32) {
+          categorie = 'ovale';
+          scoreRessemblance = Math.min(96, Math.round(85 + (ratioAllongement - 1.2) * 35));
+        } else if (ratioMachoire > 0.81) {
+          categorie = 'noble';
+          scoreRessemblance = Math.min(96, Math.round(86 + (ratioMachoire - 0.75) * 60));
+        } else {
+          categorie = 'intense';
+          scoreRessemblance = 92;
         }
       } catch (e) {
-        const cats = ['sourire', 'profil', 'noble', 'intense', 'surprise'];
+        const cats = ['sourire', 'profil', 'noble', 'ovale', 'intense', 'surprise'];
         categorie = cats[Math.floor(Math.random() * cats.length)];
-        scoreRessemblance = 91;
+        scoreRessemblance = 90;
       }
 
-      scanStatus.textContent = '🏛️ Recherche dans les archives des musées...';
-      const promesseTableau = chercherPortraitDansMusees(categorie);
+      scanStatus.textContent = '🏛️ Comparaison avec les portraits des musées...';
+      const promesseTableau = chercherPortraitWikimedia(categorie);
 
       setTimeout(async () => {
         let tableauChoisi = await promesseTableau;
         let peintureImg = await chargerImageTableau(tableauChoisi.url);
 
-        // Si le serveur musée bloque l'image, bascule instantanée sur la galerie de secours
         if (!peintureImg) {
-          tableauChoisi = GALERIE_SECOURS[categorie] || GALERIE_SECOURS.intense;
+          const secoursListe = GALERIE_SECOURS[categorie] || GALERIE_SECOURS.intense;
+          tableauChoisi = secoursListe[Math.floor(Math.random() * secoursListe.length)];
           peintureImg = await chargerImageTableau(tableauChoisi.url);
         }
 

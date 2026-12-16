@@ -536,7 +536,7 @@
 
     <div class="sosie-header" id="sosie-header">
       <h2>🎨 Quel tableau célèbre êtes-vous ?</h2>
-      <p>Cadrez votre visage (souriez, faites une grimace ou prenez un air mystérieux) et laissez MUE.SÉUM trouver votre double d'époque !</p>
+      <p>Cadrez votre visage (souriez, faites une grimace ou prenez un air mystérieux) : MUE.SÉUM fouille les grands musées pour trouver votre sosie d'époque !</p>
     </div>
 
     <div class="sosie-camera-box" id="sosie-camera-box">
@@ -644,10 +644,20 @@
           const titleEl = document.getElementById('parcours-title');
           if (titleEl) titleEl.textContent = data.titre;
           initialiserCarte(data);
+
+          // Déclenchement exclusif pour ID 0 ou mode_sosie
+          if (parcoursId === '0' || data.mode_sosie) {
+            fermerBulleDepart();
+            ouvrirSosieTableau();
+          }
         })
         .catch(() => {
           const titleEl = document.getElementById('parcours-title');
           if (titleEl) titleEl.textContent = "Erreur de chargement";
+          if (parcoursId === '0') {
+            fermerBulleDepart();
+            ouvrirSosieTableau();
+          }
         });
     }
 
@@ -795,14 +805,16 @@
         const avecSon = pt.avec_son ? true : false;
         
         let boutonHtml = '';
-        if (pt.isGpsFinal && pt.gpsUrl) {
+        if (parcoursId === '0' || data.mode_sosie) {
+          boutonHtml = `<button class="btn-ar" onclick="ouvrirSosieTableau()">🎨 Lancer le scanner sosie</button>`;
+        } else if (pt.isGpsFinal && pt.gpsUrl) {
           boutonHtml = `<a href="${pt.gpsUrl}" target="_blank" class="btn-gps-final">📍 Me rendre à la balade</a>`;
         } else if (pt.video && pt.video.trim() !== '') {
           boutonHtml = `<button class="btn-ar" onclick="lancerExperience('${pt.video}', ${avecSon})">🚀 Entrer dans l'époque</button>`;
         }
 
-        // Question de repérage sur le parcours uniquement dans le Point 1
-        const questionSurPlaceHtml = (index === 0)
+        // Question de repérage sur le parcours uniquement dans le Point 1 (hors mode sosie)
+        const questionSurPlaceHtml = (index === 0 && parcoursId !== '0' && !data.mode_sosie)
           ? `<div id="popup-gps-question" class="popup-gps-box">
                <div>📍 <b>Êtes-vous sur place ?</b></div>
                <div style="font-size: 0.74rem; color: #ccc; margin-top: 2px;">Afficher ma flèche rouge sur le tracé</div>
@@ -1164,48 +1176,45 @@
     }
 
     /* =====================================================================
-       MODULE EXCLUSIF ID 0 : SOSIE EN TABLEAU (MediaPipe Face Landmarker)
+       MODULE EXCLUSIF ID 0 : SOSIE EN TABLEAU (Bases Musées + MediaPipe)
        ===================================================================== */
     let sosieStream = null;
     let faceLandmarkerInstance = null;
+    const cacheMusees = {};
 
-    const TABLEAUX_SOSIES = [
-      {
-        id: 'vangogh',
-        titre: 'Autoportrait (1889)',
-        artiste: 'Vincent van Gogh',
-        url: 'https://upload.wikimedia.org/wikipedia/commons/b/b2/Vincent_van_Gogh_-_Self-Portrait_-_Google_Art_Project.jpg',
-        blague: 'Même regard intense et même tourbillon intérieur !'
-      },
-      {
-        id: 'joconde',
-        titre: 'La Joconde (1503)',
-        artiste: 'Léonard de Vinci',
-        url: 'https://upload.wikimedia.org/wikipedia/commons/e/ec/Mona_Lisa%2C_by_Leonardo_da_Vinci%2C_from_C2RMF_retouched.jpg',
-        blague: 'Ce petit sourire énigmatique en dit très long...'
-      },
-      {
-        id: 'perle',
-        titre: 'La Jeune Fille à la perle',
-        artiste: 'Johannes Vermeer',
-        url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/0f/1665_Girl_with_a_Pearl_Earring.jpg/960px-1665_Girl_with_a_Pearl_Earring.jpg',
-        blague: 'Le port de tête et le regard par-dessus l’épaule : parfait.'
-      },
-      {
-        id: 'cri',
+    // Galerie de secours immédiate (si réseau lent ou CORS)
+    const GALERIE_SECOURS = {
+      surprise: {
         titre: 'Le Cri (1893)',
-        artiste: 'Edvard Munch',
+        artiste: 'Edvard Munch — Galerie Nationale',
         url: 'https://upload.wikimedia.org/wikipedia/commons/f/f4/The_Scream.jpg',
         blague: 'Quand tu réalises que tu as oublié de fermer le gaz en 1893.'
       },
-      {
-        id: 'napoleon',
-        titre: 'Bonaparte franchissant les Alpes',
-        artiste: 'Jacques-Louis David',
+      sourire: {
+        titre: 'La Joconde (1503)',
+        artiste: 'Léonard de Vinci — Musée du Louvre',
+        url: 'https://upload.wikimedia.org/wikipedia/commons/e/ec/Mona_Lisa%2C_by_Leonardo_da_Vinci%2C_from_C2RMF_retouched.jpg',
+        blague: 'Ce petit sourire énigmatique en dit très long...'
+      },
+      profil: {
+        titre: 'La Jeune Fille à la perle (1665)',
+        artiste: 'Johannes Vermeer — Mauritshuis',
+        url: 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/0f/1665_Girl_with_a_Pearl_Earring.jpg/960px-1665_Girl_with_a_Pearl_Earring.jpg',
+        blague: 'Le port de tête et le regard par-dessus l’épaule : parfait.'
+      },
+      noble: {
+        titre: 'Bonaparte franchissant les Alpes (1801)',
+        artiste: 'Jacques-Louis David — Kunsthistorisches Museum',
         url: 'https://upload.wikimedia.org/wikipedia/commons/b/b2/Jacques-Louis_David_-_Napoleon_Crossing_the_Alps_-_Kunsthistorisches_Museum.jpg',
         blague: 'Prêt à conquérir l’Europe (ou au moins le parcours suivant).'
+      },
+      intense: {
+        titre: 'Autoportrait (1889)',
+        artiste: 'Vincent van Gogh — Musée d’Orsay',
+        url: 'https://upload.wikimedia.org/wikipedia/commons/b/b2/Vincent_van_Gogh_-_Self-Portrait_-_Google_Art_Project.jpg',
+        blague: 'Même regard intense et même tourbillon intérieur !'
       }
-    ];
+    };
 
     if (parcoursId === '0') {
       const btnSosie = document.getElementById('btn-open-sosie');
@@ -1228,6 +1237,85 @@
         numFaces: 1
       });
       return faceLandmarkerInstance;
+    }
+
+    // Interroge les collections ouvertes du Met Museum & de l'Art Institute of Chicago
+    async function chercherPortraitDansMusees(categorie) {
+      const requetes = {
+        surprise: { aic: 'dramatic portrait painting', met: 'portrait', blague: 'Une expression théâtrale digne d’un grand chef-d’œuvre !' },
+        sourire:  { aic: 'smiling portrait painting',  met: 'smiling portrait', blague: 'Ce sourire traverse les siècles sans prendre une ride.' },
+        profil:   { aic: 'profile portrait painting',  met: 'profile portrait', blague: 'Un profil de médaille tout droit sorti d’une galerie !' },
+        noble:    { aic: 'noble portrait painting',    met: 'king portrait', blague: 'Une prestance royale qui impose le respect.' },
+        intense:  { aic: 'self-portrait painting',     met: 'self portrait', blague: 'Un regard profond façon grand maître de la peinture.' }
+      };
+
+      const cfg = requetes[categorie] || requetes.intense;
+      if (!cacheMusees[categorie]) cacheMusees[categorie] = [];
+
+      // Si on a déjà un lot en mémoire, on pioche au hasard dedans
+      if (cacheMusees[categorie].length > 0) {
+        const idx = Math.floor(Math.random() * cacheMusees[categorie].length);
+        return cacheMusees[categorie].splice(idx, 1)[0];
+      }
+
+      const candidats = [];
+
+      // 1. Art Institute of Chicago (API publique sans clé, images IIIF CC0)
+      try {
+        const resAic = await fetch(
+          `https://api.artic.edu/api/v1/artworks/search?q=${encodeURIComponent(cfg.aic)}&query[term][is_public_domain]=true&fields=id,title,artist_title,date_display,image_id&limit=25`
+        );
+        const jsonAic = await resAic.json();
+        if (jsonAic && Array.isArray(jsonAic.data)) {
+          jsonAic.data.forEach(item => {
+            if (item.image_id && item.title) {
+              candidats.push({
+                titre: `${item.title}${item.date_display ? ' (' + item.date_display + ')' : ''}`,
+                artiste: `${item.artist_title || 'Maître anonyme'} — Art Institute of Chicago`,
+                url: `https://www.artic.edu/iiif/2/${item.image_id}/full/843,/0/default.jpg`,
+                blague: cfg.blague
+              });
+            }
+          });
+        }
+      } catch (e) {}
+
+      // 2. Metropolitan Museum of Art (Département Peintures Européennes, Open Access)
+      try {
+        const resMetSearch = await fetch(
+          `https://collectionapi.metmuseum.org/public/collection/v1/search?hasImages=true&departmentId=11&q=${encodeURIComponent(cfg.met)}`
+        );
+        const jsonMetSearch = await resMetSearch.json();
+        if (jsonMetSearch && Array.isArray(jsonMetSearch.objectIDs) && jsonMetSearch.objectIDs.length > 0) {
+          // Sélectionne 6 IDs aléatoires parmi les 60 premiers résultats
+          const pool = jsonMetSearch.objectIDs.slice(0, 60).sort(() => 0.5 - Math.random()).slice(0, 6);
+          const details = await Promise.all(
+            pool.map(oid =>
+              fetch(`https://collectionapi.metmuseum.org/public/collection/v1/objects/${oid}`)
+                .then(r => r.json())
+                .catch(() => null)
+            )
+          );
+          details.forEach(obj => {
+            if (obj && obj.isPublicDomain && obj.primaryImageSmall) {
+              candidats.push({
+                titre: `${obj.title}${obj.objectDate ? ' (' + obj.objectDate + ')' : ''}`,
+                artiste: `${obj.artistDisplayName || 'École européenne'} — The Met Museum`,
+                url: obj.primaryImageSmall,
+                blague: cfg.blague
+              });
+            }
+          });
+        }
+      } catch (e) {}
+
+      if (candidats.length > 0) {
+        cacheMusees[categorie] = candidats;
+        const idx = Math.floor(Math.random() * cacheMusees[categorie].length);
+        return cacheMusees[categorie].splice(idx, 1)[0];
+      }
+
+      return GALERIE_SECOURS[categorie] || GALERIE_SECOURS.intense;
     }
 
     async function ouvrirSosieTableau() {
@@ -1293,8 +1381,8 @@
       sCtx.scale(-1, 1);
       sCtx.drawImage(vid, 0, 0, selfieSnap.width, selfieSnap.height);
 
-      let tableauChoisi = TABLEAUX_SOSIES[0];
-      let scoreRessemblance = 91;
+      let categorie = 'intense';
+      let scoreRessemblance = 92;
 
       try {
         const detector = await chargerFaceLandmarker();
@@ -1310,7 +1398,6 @@
           const boucheOuverte = shapes.jawOpen || 0;
           const sourcilsHaut = shapes.browInnerUp || 0;
 
-          // Détection de l'inclinaison / rotation latérale du visage via landmarks
           let inclinaison = 0;
           if (detection.faceLandmarks && detection.faceLandmarks[0]) {
             const lm = detection.faceLandmarks[0];
@@ -1322,39 +1409,48 @@
           }
 
           if (boucheOuverte > 0.35 || sourcilsHaut > 0.45) {
-            tableauChoisi = TABLEAUX_SOSIES[3]; // Le Cri
+            categorie = 'surprise';
             scoreRessemblance = Math.min(98, Math.round(88 + boucheOuverte * 15));
-          } else if (sourire > 0.35) {
-            tableauChoisi = TABLEAUX_SOSIES[1]; // La Joconde
+          } else if (sourire > 0.32) {
+            categorie = 'sourire';
             scoreRessemblance = Math.min(97, Math.round(87 + sourire * 14));
           } else if (inclinaison > 0.14) {
-            tableauChoisi = TABLEAUX_SOSIES[2]; // La Jeune Fille à la perle
+            categorie = 'profil';
             scoreRessemblance = Math.min(96, Math.round(86 + inclinaison * 35));
           } else if (sourire < 0.12 && sourcilsHaut > 0.18) {
-            tableauChoisi = TABLEAUX_SOSIES[4]; // Napoléon
-            scoreRessemblance = 92;
+            categorie = 'noble';
+            scoreRessemblance = 93;
           } else {
-            tableauChoisi = TABLEAUX_SOSIES[0]; // Van Gogh
+            categorie = 'intense';
             scoreRessemblance = 94;
           }
         }
       } catch (e) {
-        tableauChoisi = TABLEAUX_SOSIES[Math.floor(Math.random() * TABLEAUX_SOSIES.length)];
-        scoreRessemblance = 90;
+        const cats = ['sourire', 'profil', 'noble', 'intense', 'surprise'];
+        categorie = cats[Math.floor(Math.random() * cats.length)];
+        scoreRessemblance = 91;
       }
 
-      setTimeout(() => {
-        scanStatus.textContent = '🖼️ Recherche dans les archives MUE.SÉUM...';
-      }, 1100);
+      scanStatus.textContent = '🏛️ Recherche dans les archives des musées...';
+      const promesseTableau = chercherPortraitDansMusees(categorie);
 
       setTimeout(async () => {
-        await genererCarteSosie(selfieSnap, tableauChoisi, scoreRessemblance);
+        let tableauChoisi = await promesseTableau;
+        let peintureImg = await chargerImageTableau(tableauChoisi.url);
+
+        // Si le serveur musée bloque l'image, bascule instantanée sur la galerie de secours
+        if (!peintureImg) {
+          tableauChoisi = GALERIE_SECOURS[categorie] || GALERIE_SECOURS.intense;
+          peintureImg = await chargerImageTableau(tableauChoisi.url);
+        }
+
+        await dessinerCarteSosie(selfieSnap, peintureImg, tableauChoisi, scoreRessemblance);
         scanLine.style.display = 'none';
         scanStatus.style.display = 'none';
         document.getElementById('sosie-camera-box').style.display = 'none';
         document.getElementById('sosie-capture-actions').style.display = 'none';
         document.getElementById('sosie-result-box').style.display = 'flex';
-      }, 2400);
+      }, 2200);
     }
 
     function chargerImageTableau(url) {
@@ -1381,10 +1477,15 @@
       c.drawImage(img, sx, sy, sw, sh, x, y, w, h);
     }
 
-    async function genererCarteSosie(selfieCanvas, tableau, score) {
+    function couperTexte(texte, maxChars) {
+      if (!texte) return '';
+      return texte.length > maxChars ? texte.slice(0, maxChars - 1) + '…' : texte;
+    }
+
+    async function dessinerCarteSosie(selfieCanvas, peintureImg, tableau, score) {
       const card = document.getElementById('sosie-card-canvas');
       const W = 900;
-      const H = 740;
+      const H = 750;
       card.width = W;
       card.height = H;
       const c = card.getContext('2d');
@@ -1405,12 +1506,12 @@
       c.fillStyle = '#d4af37';
       c.font = 'bold 30px -apple-system, BlinkMacSystemFont, sans-serif';
       c.textAlign = 'center';
-      c.fillText(`COMPATIBILITÉ ARTISTIQUE : ${score} %`, W / 2, 68);
+      c.fillText(`COMPATIBILITÉ ARTISTIQUE : ${score} %`, W / 2, 66);
 
       // Deux cadres côte à côte (Selfie à gauche, Tableau à droite)
-      const boxY = 95;
+      const boxY = 92;
       const boxW = 395;
-      const boxH = 475;
+      const boxH = 470;
       const leftX = 40;
       const rightX = W - 40 - boxW;
 
@@ -1419,7 +1520,6 @@
       c.lineWidth = 5;
       c.strokeRect(leftX, boxY, boxW, boxH);
 
-      const peintureImg = await chargerImageTableau(tableau.url);
       if (peintureImg) {
         dessinerImageRecadree(c, peintureImg, rightX, boxY, boxW, boxH);
       } else {
@@ -1430,7 +1530,7 @@
       c.lineWidth = 5;
       c.strokeRect(rightX, boxY, boxW, boxH);
 
-      // Badge central "="
+      // Badge central "≈"
       c.fillStyle = '#d4af37';
       c.beginPath();
       c.arc(W / 2, boxY + boxH / 2, 28, 0, Math.PI * 2);
@@ -1439,19 +1539,23 @@
       c.font = '900 32px -apple-system, sans-serif';
       c.fillText('≈', W / 2, boxY + boxH / 2 + 11);
 
-      // Nom du tableau & blague d'époque
+      // Titre du tableau, musée/artiste & phrase humoristique
       c.fillStyle = '#ffffff';
-      c.font = 'bold 26px -apple-system, sans-serif';
-      c.fillText(`${tableau.titre} — ${tableau.artiste}`, W / 2, 622);
+      c.font = 'bold 25px -apple-system, sans-serif';
+      c.fillText(couperTexte(tableau.titre, 52), W / 2, 612);
+
+      c.fillStyle = '#d4af37';
+      c.font = 'bold 19px -apple-system, sans-serif';
+      c.fillText(couperTexte(tableau.artiste, 64), W / 2, 644);
 
       c.fillStyle = '#e0e0e0';
-      c.font = 'italic 20px -apple-system, sans-serif';
-      c.fillText(`« ${tableau.blague} »`, W / 2, 662);
+      c.font = 'italic 19px -apple-system, sans-serif';
+      c.fillText(`« ${couperTexte(tableau.blague, 72)} »`, W / 2, 678);
 
       // Signature MUE.SÉUM
       c.fillStyle = '#d4af37';
-      c.font = 'bold 19px -apple-system, sans-serif';
-      c.fillText('✨ MUE.SÉUM — Voyage dans le temps', W / 2, 704);
+      c.font = 'bold 18px -apple-system, sans-serif';
+      c.fillText('✨ MUE.SÉUM — Voyage dans le temps', W / 2, 716);
     }
 
     function partagerCarteSosie() {

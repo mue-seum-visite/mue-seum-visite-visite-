@@ -61,7 +61,7 @@
           async src="//gc.zgo.at/count.js"></script>
 
   <style>
-- { box-sizing: border-box; }
+    * { box-sizing: border-box; }
     body, html {
       margin: 0;
       padding: 0;
@@ -90,7 +90,6 @@
       margin-top: 6px;
     }
 
-    /* Bouton GPS pour la bulle finale "Me rendre à la balade" */
     .btn-gps-final {
       display: inline-block;
       background-color: #d4af37;
@@ -104,7 +103,6 @@
       box-shadow: 0 2px 6px rgba(0,0,0,0.3);
     }
 
-    /* Encart question GPS dans le pop-up du point 1 */
     .popup-gps-box {
       background: #1c1c1e;
       color: #ffffff;
@@ -141,7 +139,6 @@
       cursor: pointer;
     }
 
-    /* Bulle de guidage initiale sur la carte */
     .map-start-hint {
       position: fixed;
       bottom: calc(54px + env(safe-area-inset-bottom));
@@ -175,7 +172,6 @@
       white-space: nowrap;
     }
 
-    /* Marqueurs bleus numérotés */
     .custom-num-marker {
       background: transparent;
       border: none;
@@ -196,7 +192,6 @@
       transition: transform 0.2s ease, background-color 0.2s ease;
     }
 
-    /* Point actif guidé : halo doré (sans rouge) */
     .marker-pin.active-step {
       background: #1a73e8;
       border-color: #d4af37;
@@ -209,7 +204,6 @@
       50% { transform: scale(1.18); }
     }
 
-    /* Clignotement rouge du bouton Accueil sur la dernière bulle */
     .blink-accueil-red {
       animation: accueilRedBlink 0.9s infinite ease-in-out !important;
     }
@@ -229,7 +223,6 @@
       }
     }
 
-    /* Flèche rouge de position utilisateur */
     .user-red-arrow-icon {
       background: transparent;
       border: none;
@@ -332,7 +325,6 @@
       border-radius: 40px;
     }
 
-    /* Bulle spéciale Réalité Augmentée */
     .ar-guide-bubble {
       position: absolute;
       bottom: calc(160px + env(safe-area-inset-bottom));
@@ -745,12 +737,10 @@
     let isBgVideo = false;
     let isProcessing = false;
 
-    // Gestion enregistrement & partage vidéo
     let mediaRecorder = null;
     let recordedChunks = [];
     let isRecording = false;
 
-    // Variables pour la géolocalisation et le guidage séquentiel
     let mapInstance = null;
     let userMarker = null;
     let isTracking = false;
@@ -766,7 +756,7 @@
       if (hint) hint.style.display = 'none';
     }
 
-    window.onpopstate = function(event) {
+    window.onpopstate = function() {
       const arOverlay = document.getElementById('ar-overlay');
       if (arOverlay && arOverlay.style.display === 'block') {
         fermerExperience();
@@ -788,15 +778,12 @@
           if (titleEl) titleEl.textContent = data.titre;
           initialiserCarte(data);
 
-          // Déclenchement exclusif pour ID 0 (Décor vocal IA Pollinations)
           if (parcoursId === '0') {
             fermerBulleDepart();
             const btnVoiceOpen = document.getElementById('btn-open-voice-ar');
             if (btnVoiceOpen) btnVoiceOpen.style.display = 'inline-block';
             ouvrirExperienceVocale();
-          }
-          // Déclenchement exclusif pour ID 1 ou mode_sosie
-          else if (parcoursId === '1' || data.mode_sosie) {
+          } else if (parcoursId === '1' || data.mode_sosie) {
             fermerBulleDepart();
             ouvrirSosieTableau();
           }
@@ -821,12 +808,10 @@
       const latRef = dernierPoint.lat;
       const lngRef = dernierPoint.lng;
 
-      // Conversion d'environ 100 mètres en degrés selon la latitude
       const distanceMetres = 100;
       const deltaLat = distanceMetres / 111320;
       const deltaLng = distanceMetres / (111320 * Math.cos(latRef * Math.PI / 180));
 
-      // Liste de tous les points existants et sommets du tracé à éviter
       const obstacles = pointsExistants.map(p => ({ lat: p.lat, lng: p.lng }));
       if (Array.isArray(traceExistante)) {
         traceExistante.forEach(coord => {
@@ -836,7 +821,6 @@
         });
       }
 
-      // Test de 16 directions autour du dernier point pour choisir la plus dégagée
       let meilleurePos = { lat: latRef - deltaLat, lng: lngRef + deltaLng };
       let meilleureDistanceMin = -1;
 
@@ -866,7 +850,6 @@
       const points = [...(data.points || [])];
       if (points.length === 0) return;
 
-      // Ajout automatique de la bulle supplémentaire "Me rendre à la balade" à ~100 m du dernier point, hors tracé
       let posFinaleAjoutee = null;
       if (data.gps && data.gps.trim() !== '') {
         posFinaleAjoutee = calculerPositionFinaleDegagee(points, data.trace);
@@ -889,7 +872,6 @@
         attribution: '© OpenStreetMap'
       }).addTo(map);
 
-      // Bouton fixe "Accueil"
       const backControl = L.control({ position: 'topleft' });
       backControl.onAdd = function() {
         const div = L.DomUtil.create('div', 'leaflet-bar leaflet-control');
@@ -910,7 +892,6 @@
       };
       backControl.addTo(map);
 
-      // Badge Titre en bas à gauche
       const titleControl = L.control({ position: 'bottomleft' });
       titleControl.onAdd = function() {
         const div = L.DomUtil.create('div', 'leaflet-bar leaflet-control');
@@ -934,7 +915,6 @@
       };
       titleControl.addTo(map);
 
-      // Dessin de la ligne du tracé si "trace" est présent
       if (data.trace && data.trace.length > 0) {
         const routePath = L.polyline(data.trace, {
           color: '#d4af37',
@@ -953,7 +933,6 @@
         map.fitBounds(bounds, { padding: [50, 50], maxZoom: 16 });
       }
 
-      // Création des marqueurs numérotés 1, 2, 3...
       points.forEach((pt, index) => {
         const numero = index + 1;
         const titreAnim = pt.titre_animation || pt.nom;
@@ -970,7 +949,6 @@
           boutonHtml = `<button class="btn-ar" onclick="lancerExperience('${pt.video}', ${avecSon})">🚀 Entrer dans l'époque</button>`;
         }
 
-        // Question de repérage sur le parcours uniquement dans le Point 1 (hors modes spéciaux ID 0 et ID 1)
         const questionSurPlaceHtml = (index === 0 && parcoursId !== '0' && parcoursId !== '1' && !data.mode_sosie)
           ? `<div id="popup-gps-question" class="popup-gps-box">
                <div>📍 <b>Êtes-vous sur place ?</b></div>
@@ -1002,7 +980,6 @@
         const marker = L.marker([pt.lat, pt.lng], { icon: numberIcon }).addTo(map).bindPopup(contenuPopup);
         markersList.push(marker);
 
-        // Masque la bulle de départ dès l'ouverture d'un point et fait clignoter Accueil sur la dernière bulle
         marker.on('popupopen', function() {
           fermerBulleDepart();
           if (index === markersList.length - 1) {
@@ -1011,7 +988,6 @@
           }
         });
 
-        // Quand on ferme un point, le point suivant prend le relais en doré — ou clignotement rouge d'Accueil à la fin
         marker.on('popupclose', function() {
           if (index === etapeCouranteIndex) {
             if (etapeCouranteIndex < markersList.length - 1) {
@@ -1025,10 +1001,8 @@
         });
       });
 
-      // Mettre en avant le Point 1 dès l'arrivée sur la carte
       setTimeout(() => mettreEnAvantPoint(0, false), 300);
 
-      // Icône flèche rouge pour la position de l'utilisateur
       const redArrowIcon = L.divIcon({
         className: 'user-red-arrow-icon',
         html: `<div class="user-red-arrow">
@@ -1040,7 +1014,6 @@
         iconAnchor: [15, 15]
       });
 
-      // Suivi de la position sur le parcours (flèche rouge)
       map.on('locationfound', function(e) {
         if (!userMarker) {
           userMarker = L.marker(e.latlng, { icon: redArrowIcon }).addTo(map).bindPopup("Vous êtes ici");
@@ -1090,7 +1063,6 @@
       }
     }
 
-    // GUIDAGE SPÉCIFIQUE À L'ÉCRAN DE RÉALITÉ AUGMENTÉE
     function afficherGuidageRA() {
       if (parcoursId === '0') return;
       const arBubble = document.getElementById('ar-guide-bubble');
@@ -1299,7 +1271,6 @@
         const mimeType = obtenirMimeTypeVideo();
         const canvasStream = canvasElement.captureStream(30);
 
-        // Mixage audio (micro + musique Wikimedia si active sur ID 0)
         const bgAudioEl = document.getElementById('bg-music-audio');
         const hasBgMusic = (parcoursId === '0' && bgAudioEl && bgAudioEl.src && !bgAudioEl.paused);
 
@@ -1398,7 +1369,6 @@
     let texteCapture = '';
     let silenceTimer = null;
 
-    // Variables musique Wikimedia Commons
     let bgAudioCtx = null;
     let bgAudioSourceNode = null;
     let bgAudioDestNode = null;
@@ -1578,7 +1548,6 @@
         return;
       }
 
-      // Si déjà en train d'écouter, appuyer sur Envoyer valide et envoie la phrase tout de suite
       if (isListeningVoice) {
         envoyerDemandeVocale();
         return;
@@ -1613,7 +1582,6 @@
             banner.textContent = `🎙️ « ${texteCapture} »`;
           }
 
-          // Réinitialise le minuteur : envoie automatiquement après 1,8s de silence
           if (silenceTimer) clearTimeout(silenceTimer);
           silenceTimer = setTimeout(() => {
             if (texteCapture.trim().length > 0) {
@@ -1660,7 +1628,6 @@
     const cacheWikimedia = {};
     const historiquesUrls = new Set();
 
-    // Catalogue de secours avec tailles standard Wikimedia (500px / 960px)
     const GALERIE_SECOURS = {
       surprise: [
         {
@@ -1792,7 +1759,6 @@
       return (div.textContent || div.innerText || '').trim();
     }
 
-    // Charge l'image via fetch + Blob URL pour garantir l'affichage et le partage sur mobile
     async function chargerImageTableau(url) {
       try {
         const res = await fetch(url, { mode: 'cors' });
@@ -1817,7 +1783,6 @@
       }
     }
 
-    // Interroge les catégories de portraits peints de Wikimedia Commons (iiurlwidth=500 standard)
     async function obtenirCandidatsWikimedia(categorie) {
       const configCategories = {
         surprise: {
@@ -1879,7 +1844,6 @@
         disponibles = [...cacheWikimedia[categorie]];
       }
 
-      // Mélange aléatoire + ajout de la galerie de secours en fin de liste
       const melange = disponibles.sort(() => 0.5 - Math.random());
       const secours = (GALERIE_SECOURS[categorie] || GALERIE_SECOURS.intense).slice().sort(() => 0.5 - Math.random());
       return [...melange, ...secours];
@@ -1939,7 +1903,6 @@
       scanStatus.style.display = 'block';
       scanStatus.textContent = '🔍 Mesure de la morphologie du visage...';
 
-      // Capture immédiate du selfie miroir
       const selfieSnap = document.createElement('canvas');
       selfieSnap.width = vid.videoWidth || 600;
       selfieSnap.height = vid.videoHeight || 800;
@@ -1964,4 +1927,199 @@
           detection.faceBlendshapes[0].categories.forEach(c => {
             shapes[c.categoryName] = c.score;
           });
-          sourire
+          sourire = ((shapes.mouthSmileLeft || 0) + (shapes.mouthSmileRight || 0)) / 2;
+          boucheOuverte = shapes.jawOpen || 0;
+          sourcilsHaut = shapes.browInnerUp || 0;
+        }
+
+        let inclinaison = 0;
+        let ratioAllongement = 1.25;
+        let ratioMachoire = 0.78;
+
+        if (detection && detection.faceLandmarks && detection.faceLandmarks[0]) {
+          const lm = detection.faceLandmarks[0];
+          const nez = lm[1];
+          const front = lm[10];
+          const menton = lm[152];
+          const joueG = lm[234];
+          const joueD = lm[454];
+          const machoireG = lm[172];
+          const machoireD = lm[397];
+
+          const largeurVisage = Math.max(0.01, Math.hypot(joueD.x - joueG.x, joueD.y - joueG.y));
+          const hauteurVisage = Math.max(0.01, Math.hypot(menton.x - front.x, menton.y - front.y));
+          const largeurMachoire = Math.hypot(machoireD.x - machoireG.x, machoireD.y - machoireG.y);
+
+          const milieu = (joueG.x + joueD.x) / 2;
+          inclinaison = Math.abs(nez.x - milieu) / largeurVisage;
+          ratioAllongement = hauteurVisage / largeurVisage;
+          ratioMachoire = largeurMachoire / largeurVisage;
+        }
+
+        if (boucheOuverte > 0.30 || sourcilsHaut > 0.42) {
+          categorie = 'surprise';
+          scoreRessemblance = Math.min(98, Math.round(88 + boucheOuverte * 16));
+        } else if (sourire > 0.26) {
+          categorie = 'sourire';
+          scoreRessemblance = Math.min(97, Math.round(87 + sourire * 15));
+        } else if (inclinaison > 0.12) {
+          categorie = 'profil';
+          scoreRessemblance = Math.min(96, Math.round(86 + inclinaison * 38));
+        } else if (ratioAllongement > 1.32) {
+          categorie = 'ovale';
+          scoreRessemblance = Math.min(96, Math.round(85 + (ratioAllongement - 1.2) * 35));
+        } else if (ratioMachoire > 0.81) {
+          categorie = 'noble';
+          scoreRessemblance = Math.min(96, Math.round(86 + (ratioMachoire - 0.75) * 60));
+        } else {
+          categorie = 'intense';
+          scoreRessemblance = 92;
+        }
+      } catch (e) {
+        const cats = ['sourire', 'profil', 'noble', 'ovale', 'intense', 'surprise'];
+        categorie = cats[Math.floor(Math.random() * cats.length)];
+        scoreRessemblance = 90;
+      }
+
+      scanStatus.textContent = '🏛️ Chargement du portrait correspondant...';
+
+      const debutScan = Date.now();
+      const candidats = await obtenirCandidatsWikimedia(categorie);
+
+      let tableauChoisi = candidats[0];
+      let peintureImg = null;
+
+      for (let i = 0; i < Math.min(6, candidats.length); i++) {
+        const imgTest = await chargerImageTableau(candidats[i].url);
+        if (imgTest && imgTest.width > 0) {
+          tableauChoisi = candidats[i];
+          peintureImg = imgTest;
+          historiquesUrls.add(tableauChoisi.url);
+          break;
+        }
+      }
+
+      const resteAttente = Math.max(0, 2000 - (Date.now() - debutScan));
+      setTimeout(async () => {
+        await dessinerCarteSosie(selfieSnap, peintureImg, tableauChoisi, scoreRessemblance);
+        scanLine.style.display = 'none';
+        scanStatus.style.display = 'none';
+        document.getElementById('sosie-camera-box').style.display = 'none';
+        document.getElementById('sosie-capture-actions').style.display = 'none';
+        document.getElementById('sosie-result-box').style.display = 'flex';
+      }, resteAttente);
+    }
+
+    function dessinerImageRecadree(c, img, x, y, w, h) {
+      const ratioImg = img.width / img.height;
+      const ratioZone = w / h;
+      let sx = 0, sy = 0, sw = img.width, sh = img.height;
+      if (ratioImg > ratioZone) {
+        sw = img.height * ratioZone;
+        sx = (img.width - sw) / 2;
+      } else {
+        sh = img.width / ratioZone;
+        sy = (img.height - sh) / 2;
+      }
+      c.drawImage(img, sx, sy, sw, sh, x, y, w, h);
+    }
+
+    function couperTexte(texte, maxChars) {
+      if (!texte) return '';
+      return texte.length > maxChars ? texte.slice(0, maxChars - 1) + '…' : texte;
+    }
+
+    async function dessinerCarteSosie(selfieCanvas, peintureImg, tableau, score) {
+      const card = document.getElementById('sosie-card-canvas');
+      const W = 900;
+      const H = 750;
+      card.width = W;
+      card.height = H;
+      const c = card.getContext('2d');
+
+      const grad = c.createLinearGradient(0, 0, 0, H);
+      grad.addColorStop(0, '#1c1a15');
+      grad.addColorStop(1, '#070707');
+      c.fillStyle = grad;
+      c.fillRect(0, 0, W, H);
+
+      c.strokeStyle = '#d4af37';
+      c.lineWidth = 8;
+      c.strokeRect(14, 14, W - 28, H - 28);
+
+      c.fillStyle = '#d4af37';
+      c.font = 'bold 30px -apple-system, BlinkMacSystemFont, sans-serif';
+      c.textAlign = 'center';
+      c.fillText(`COMPATIBILITÉ ARTISTIQUE : ${score} %`, W / 2, 66);
+
+      const boxY = 92;
+      const boxW = 395;
+      const boxH = 470;
+      const leftX = 40;
+      const rightX = W - 40 - boxW;
+
+      dessinerImageRecadree(c, selfieCanvas, leftX, boxY, boxW, boxH);
+      c.strokeStyle = '#d4af37';
+      c.lineWidth = 5;
+      c.strokeRect(leftX, boxY, boxW, boxH);
+
+      if (peintureImg) {
+        dessinerImageRecadree(c, peintureImg, rightX, boxY, boxW, boxH);
+      } else {
+        c.fillStyle = '#222';
+        c.fillRect(rightX, boxY, boxW, boxH);
+      }
+      c.strokeStyle = '#d4af37';
+      c.lineWidth = 5;
+      c.strokeRect(rightX, boxY, boxW, boxH);
+
+      c.fillStyle = '#d4af37';
+      c.beginPath();
+      c.arc(W / 2, boxY + boxH / 2, 28, 0, Math.PI * 2);
+      c.fill();
+      c.fillStyle = '#000';
+      c.font = '900 32px -apple-system, sans-serif';
+      c.fillText('≈', W / 2, boxY + boxH / 2 + 11);
+
+      c.fillStyle = '#ffffff';
+      c.font = 'bold 25px -apple-system, sans-serif';
+      c.fillText(couperTexte(tableau.titre, 52), W / 2, 612);
+
+      c.fillStyle = '#d4af37';
+      c.font = 'bold 19px -apple-system, sans-serif';
+      c.fillText(couperTexte(tableau.artiste, 64), W / 2, 644);
+
+      c.fillStyle = '#e0e0e0';
+      c.font = 'italic 19px -apple-system, sans-serif';
+      c.fillText(`« ${couperTexte(tableau.blague, 72)} »`, W / 2, 678);
+
+      c.fillStyle = '#d4af37';
+      c.font = 'bold 18px -apple-system, sans-serif';
+      c.fillText('✨ MUE.SÉUM — Voyage dans le temps', W / 2, 716);
+    }
+
+    function partagerCarteSosie() {
+      const card = document.getElementById('sosie-card-canvas');
+      card.toBlob(async (blob) => {
+        if (!blob) return;
+        const file = new File([blob], `mueseum-sosie-${Date.now()}.png`, { type: 'image/png' });
+
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          try {
+            await navigator.share({
+              files: [file],
+              title: 'Mon sosie en tableau - MUE.SÉUM',
+              text: 'Regarde le tableau célèbre qui me ressemble sur MUE.SÉUM !'
+            });
+          } catch (e) {}
+        } else {
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = 'mueseum-sosie-tableau.png';
+          a.click();
+        }
+      }, 'image/png');
+    }
+  </script>
+</body>
+</html>

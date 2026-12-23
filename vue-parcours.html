@@ -371,6 +371,66 @@
     }
 
     /* ============================================================
+       STYLES EXCLUSIFS ID 0 : DÉCOR VOCAL IA (POLLINATIONS.AI)
+       ============================================================ */
+    #btn-open-voice-ar {
+      display: none;
+      position: fixed;
+      top: calc(14px + env(safe-area-inset-top));
+      right: 14px;
+      z-index: 1001;
+      background: linear-gradient(135deg, #d4af37, #f3d266);
+      color: #000;
+      border: 2px solid #fff;
+      padding: 9px 14px;
+      border-radius: 22px;
+      font-weight: 800;
+      font-size: 0.82rem;
+      cursor: pointer;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.7), 0 0 14px rgba(212, 175, 55, 0.75);
+    }
+
+    #voice-status-banner {
+      display: none;
+      position: absolute;
+      top: calc(70px + env(safe-area-inset-top));
+      left: 50%;
+      transform: translateX(-50%);
+      width: calc(100% - 36px);
+      max-width: 360px;
+      background: rgba(15, 15, 18, 0.88);
+      border: 1.5px solid #d4af37;
+      border-radius: 14px;
+      padding: 10px 14px;
+      color: #ffd700;
+      font-size: 0.84rem;
+      font-weight: bold;
+      text-align: center;
+      z-index: 25;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 6px 20px rgba(0,0,0,0.8);
+    }
+
+    .btn-voice {
+      background-color: #1c1c1e;
+      color: #d4af37;
+      border: 1.5px solid #d4af37;
+      padding: 10px 16px;
+      border-radius: 25px;
+      font-weight: bold;
+      font-size: 0.9rem;
+      cursor: pointer;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+    }
+
+    .btn-voice.listening {
+      background-color: #ff2a2a;
+      color: #fff;
+      border-color: #fff;
+      animation: pulse 1s infinite;
+    }
+
+    /* ============================================================
        STYLES EXCLUSIFS ID 1 : SOSIE EN TABLEAU (MUE.SÉUM)
        ============================================================ */
     #btn-open-sosie {
@@ -527,6 +587,9 @@
 
   <div id="map"></div>
 
+  <!-- BOUTON EXCLUSIF ID 0 : DÉCOR VOCAL IA -->
+  <button id="btn-open-voice-ar" onclick="ouvrirExperienceVocale()">🎙️ Décor à la voix</button>
+
   <!-- BOUTON CADEAU EXCLUSIF ID 1 : SOSIE EN TABLEAU -->
   <button id="btn-open-sosie" onclick="ouvrirSosieTableau()">🎨 Mon sosie en tableau</button>
 
@@ -566,6 +629,9 @@
 
   <div id="ar-overlay">
     <button class="btn-close-ar" onclick="fermerExperience()">❌ Fermer</button>
+
+    <!-- BANDEAU STATUT VOCAL (EXCLUSIF ID 0) -->
+    <div id="voice-status-banner">🎙️ Appuyez sur « Parler » et décrivez le décor voulu !</div>
     
     <video id="webcam-feed" playsinline autoplay muted></video>
     <video id="background-video" playsinline autoplay loop muted crossorigin="anonymous"></video>
@@ -581,6 +647,8 @@
     </div>
 
     <div class="ar-controls" id="ar-controls-bar">
+      <!-- BOUTON MICRO EXCLUSIF ID 0 -->
+      <button class="btn-voice" id="btn-voice-mic" style="display: none;" onclick="demarrerEcouteVocale(); masquerGuidageRA();">🎙️ Parler</button>
       <button class="btn-capture" onclick="telechargerPhoto(); masquerGuidageRA();">📸 Photo</button>
       <button class="btn-record" id="btn-rec" onclick="basculerEnregistrement(); masquerGuidageRA();">🎥 Filmer</button>
     </div>
@@ -645,8 +713,15 @@
           if (titleEl) titleEl.textContent = data.titre;
           initialiserCarte(data);
 
+          // Déclenchement exclusif pour ID 0 (Décor vocal IA Pollinations)
+          if (parcoursId === '0') {
+            fermerBulleDepart();
+            const btnVoiceOpen = document.getElementById('btn-open-voice-ar');
+            if (btnVoiceOpen) btnVoiceOpen.style.display = 'inline-block';
+            ouvrirExperienceVocale();
+          }
           // Déclenchement exclusif pour ID 1 ou mode_sosie
-          if (parcoursId === '1' || data.mode_sosie) {
+          else if (parcoursId === '1' || data.mode_sosie) {
             fermerBulleDepart();
             ouvrirSosieTableau();
           }
@@ -654,7 +729,12 @@
         .catch(() => {
           const titleEl = document.getElementById('parcours-title');
           if (titleEl) titleEl.textContent = "Erreur de chargement";
-          if (parcoursId === '1') {
+          if (parcoursId === '0') {
+            fermerBulleDepart();
+            const btnVoiceOpen = document.getElementById('btn-open-voice-ar');
+            if (btnVoiceOpen) btnVoiceOpen.style.display = 'inline-block';
+            ouvrirExperienceVocale();
+          } else if (parcoursId === '1') {
             fermerBulleDepart();
             ouvrirSosieTableau();
           }
@@ -805,7 +885,9 @@
         const avecSon = pt.avec_son ? true : false;
         
         let boutonHtml = '';
-        if (parcoursId === '1' || data.mode_sosie) {
+        if (parcoursId === '0') {
+          boutonHtml = `<button class="btn-ar" onclick="ouvrirExperienceVocale()">🎙️ Lancer le décor à la voix</button>`;
+        } else if (parcoursId === '1' || data.mode_sosie) {
           boutonHtml = `<button class="btn-ar" onclick="ouvrirSosieTableau()">🎨 Lancer le scanner sosie</button>`;
         } else if (pt.isGpsFinal && pt.gpsUrl) {
           boutonHtml = `<a href="${pt.gpsUrl}" target="_blank" class="btn-gps-final">📍 Me rendre à la balade</a>`;
@@ -813,8 +895,8 @@
           boutonHtml = `<button class="btn-ar" onclick="lancerExperience('${pt.video}', ${avecSon})">🚀 Entrer dans l'époque</button>`;
         }
 
-        // Question de repérage sur le parcours uniquement dans le Point 1 (hors mode sosie)
-        const questionSurPlaceHtml = (index === 0 && parcoursId !== '1' && !data.mode_sosie)
+        // Question de repérage sur le parcours uniquement dans le Point 1 (hors modes spéciaux ID 0 et ID 1)
+        const questionSurPlaceHtml = (index === 0 && parcoursId !== '0' && parcoursId !== '1' && !data.mode_sosie)
           ? `<div id="popup-gps-question" class="popup-gps-box">
                <div>📍 <b>Êtes-vous sur place ?</b></div>
                <div style="font-size: 0.74rem; color: #ccc; margin-top: 2px;">Afficher ma flèche rouge sur le tracé</div>
@@ -935,6 +1017,7 @@
 
     // GUIDAGE SPÉCIFIQUE À L'ÉCRAN DE RÉALITÉ AUGMENTÉE
     function afficherGuidageRA() {
+      if (parcoursId === '0') return;
       const arBubble = document.getElementById('ar-guide-bubble');
       const arControls = document.getElementById('ar-controls-bar');
       if (arBubble) arBubble.style.display = 'block';
@@ -954,22 +1037,36 @@
 
       history.pushState({ arOuvert: true }, "");
 
-      const urlPropre = mediaUrl.split('?')[0].toLowerCase();
-      isBgVideo = urlPropre.endsWith('.mp4') || urlPropre.endsWith('.webm') || urlPropre.endsWith('.mov');
+      const btnMic = document.getElementById('btn-voice-mic');
+      const voiceBanner = document.getElementById('voice-status-banner');
+      if (parcoursId === '0') {
+        if (btnMic) btnMic.style.display = 'inline-block';
+        if (voiceBanner) voiceBanner.style.display = 'block';
+      } else {
+        if (btnMic) btnMic.style.display = 'none';
+        if (voiceBanner) voiceBanner.style.display = 'none';
+      }
 
-      if (isBgVideo) {
-        bgVideoElement.src = mediaUrl;
-        bgVideoElement.currentTime = 0;
-        bgVideoElement.muted = !avecSon;
+      if (mediaUrl && mediaUrl.trim() !== '') {
+        const urlPropre = mediaUrl.split('?')[0].toLowerCase();
+        isBgVideo = urlPropre.endsWith('.mp4') || urlPropre.endsWith('.webm') || urlPropre.endsWith('.mov');
 
-        try {
-          await bgVideoElement.play();
-        } catch (err) {
-          console.log("Erreur lecture vidéo:", err);
+        if (isBgVideo) {
+          bgVideoElement.src = mediaUrl;
+          bgVideoElement.currentTime = 0;
+          bgVideoElement.muted = !avecSon;
+
+          try {
+            await bgVideoElement.play();
+          } catch (err) {
+            console.log("Erreur lecture vidéo:", err);
+          }
+        } else {
+          fondEpocheImg.crossOrigin = "anonymous";
+          fondEpocheImg.src = mediaUrl;
         }
       } else {
-        fondEpocheImg.crossOrigin = "anonymous";
-        fondEpocheImg.src = mediaUrl;
+        isBgVideo = false;
       }
 
       if (!selfieSegmentation) {
@@ -1058,6 +1155,7 @@
       isProcessing = false;
       masquerGuidageRA();
       if (isRecording) basculerEnregistrement();
+      arreterEcouteVocale();
       
       const arOverlay = document.getElementById('ar-overlay');
       if (bgVideoElement) bgVideoElement.pause();
@@ -1173,6 +1271,116 @@
         btnRec.textContent = "⏹ Arrêter";
         btnRec.classList.add('recording');
       }
+    }
+
+    /* =====================================================================
+       MODULE EXCLUSIF ID 0 : DÉCOR VOCAL EN DIRECT (POLLINATIONS.AI)
+       ===================================================================== */
+    let voiceRecognition = null;
+    let isListeningVoice = false;
+    let currentVoiceBlobUrl = null;
+
+    function ouvrirExperienceVocale() {
+      if (parcoursId !== '0') return;
+      lancerExperience('', false);
+    }
+
+    function arreterEcouteVocale() {
+      if (voiceRecognition && isListeningVoice) {
+        try { voiceRecognition.stop(); } catch (e) {}
+      }
+      isListeningVoice = false;
+      const btnMic = document.getElementById('btn-voice-mic');
+      if (btnMic) {
+        btnMic.classList.remove('listening');
+        btnMic.textContent = '🎙️ Parler';
+      }
+    }
+
+    async function genererDecorPollinations(texteDemande) {
+      const banner = document.getElementById('voice-status-banner');
+      if (banner) {
+        banner.style.display = 'block';
+        banner.textContent = `✨ Création de « ${texteDemande} »...`;
+      }
+
+      const prompt = `${texteDemande}, realistic cinematic photo, dramatic lighting`;
+      const seed = Math.floor(Math.random() * 100000);
+      const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt)}?width=720&height=1280&nologo=true&seed=${seed}`;
+
+      try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error('Réponse invalide');
+        const blob = await res.blob();
+        if (currentVoiceBlobUrl) URL.revokeObjectURL(currentVoiceBlobUrl);
+        currentVoiceBlobUrl = URL.createObjectURL(blob);
+
+        isBgVideo = false;
+        fondEpocheImg = new Image();
+        fondEpocheImg.onload = () => {
+          if (banner) banner.textContent = `✅ Décor prêt : « ${texteDemande} »`;
+        };
+        fondEpocheImg.src = currentVoiceBlobUrl;
+      } catch (err) {
+        if (banner) banner.textContent = `⚠️ Impossible de créer le décor, réessayez.`;
+      }
+    }
+
+    function demarrerEcouteVocale() {
+      if (parcoursId !== '0') return;
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      const banner = document.getElementById('voice-status-banner');
+      const btnMic = document.getElementById('btn-voice-mic');
+
+      if (!SpeechRec) {
+        if (banner) {
+          banner.style.display = 'block';
+          banner.textContent = "⚠️ Reconnaissance vocale non disponible sur ce navigateur.";
+        }
+        return;
+      }
+
+      if (isListeningVoice) {
+        arreterEcouteVocale();
+        return;
+      }
+
+      if (!voiceRecognition) {
+        voiceRecognition = new SpeechRec();
+        voiceRecognition.lang = 'fr-FR';
+        voiceRecognition.interimResults = false;
+        voiceRecognition.maxAlternatives = 1;
+
+        voiceRecognition.onresult = (event) => {
+          const phrase = event.results[0][0].transcript.trim();
+          arreterEcouteVocale();
+          if (phrase) {
+            genererDecorPollinations(phrase);
+          }
+        };
+
+        voiceRecognition.onerror = () => {
+          arreterEcouteVocale();
+          if (banner) banner.textContent = "🎙️ Je n'ai pas bien entendu, réessayez.";
+        };
+
+        voiceRecognition.onend = () => {
+          arreterEcouteVocale();
+        };
+      }
+
+      try {
+        voiceRecognition.start();
+        isListeningVoice = true;
+        if (btnMic) {
+          btnMic.classList.add('listening');
+          btnMic.textContent = '🛑 Stop';
+        }
+        if (banner) {
+          banner.style.display = 'block';
+          banner.textContent = '🎙️ Je vous écoute… décrivez votre décor !';
+        }
+      } catch (e) {}
     }
 
     /* =====================================================================

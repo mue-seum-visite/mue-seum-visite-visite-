@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -286,25 +287,29 @@
       left: 50%;
       transform: translateX(-50%);
       display: flex;
-      gap: 10px;
+      gap: 8px;
       z-index: 10;
       background: rgba(0, 0, 0, 0.75);
-      padding: 10px 18px;
+      padding: 10px 14px;
       border-radius: 40px;
       backdrop-filter: blur(10px);
       border: 1px solid rgba(212, 175, 55, 0.4);
+      max-width: calc(100vw - 20px);
+      flex-wrap: nowrap;
+      align-items: center;
     }
 
     .btn-capture, .btn-record {
       background-color: #d4af37;
       color: #000;
       border: none;
-      padding: 10px 18px;
+      padding: 10px 14px;
       border-radius: 25px;
       font-weight: bold;
-      font-size: 0.9rem;
+      font-size: 0.85rem;
       cursor: pointer;
       box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+      white-space: nowrap;
     }
 
     .btn-record.recording {
@@ -371,7 +376,7 @@
     }
 
     /* ============================================================
-       STYLES EXCLUSIFS ID 0 : DÉCOR VOCAL IA (POLLINATIONS.AI)
+       STYLES EXCLUSIFS ID 0 : DÉCOR VOCAL IA + AMBIANCE MUSICALE
        ============================================================ */
     #btn-open-voice-ar {
       display: none;
@@ -415,12 +420,13 @@
       background-color: #1c1c1e;
       color: #d4af37;
       border: 1.5px solid #d4af37;
-      padding: 10px 16px;
+      padding: 10px 14px;
       border-radius: 25px;
       font-weight: bold;
-      font-size: 0.9rem;
+      font-size: 0.85rem;
       cursor: pointer;
       box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+      white-space: nowrap;
     }
 
     .btn-voice.listening {
@@ -428,6 +434,62 @@
       color: #fff;
       border-color: #fff;
       animation: pulse 1s infinite;
+    }
+
+    .btn-music-toggle {
+      background-color: #1c1c1e;
+      color: #ffffff;
+      border: 1.5px solid #d4af37;
+      padding: 10px 12px;
+      border-radius: 25px;
+      font-weight: bold;
+      font-size: 0.85rem;
+      cursor: pointer;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+      white-space: nowrap;
+    }
+
+    .btn-music-toggle.active {
+      background-color: #d4af37;
+      color: #000;
+    }
+
+    #music-chips-bar {
+      display: none;
+      position: absolute;
+      bottom: calc(158px + env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      width: calc(100% - 28px);
+      max-width: 390px;
+      background: rgba(18, 18, 20, 0.92);
+      border: 1.5px solid #d4af37;
+      border-radius: 18px;
+      padding: 10px;
+      z-index: 26;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.85);
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 7px;
+    }
+
+    .music-chip {
+      background: rgba(255, 255, 255, 0.1);
+      color: #fff;
+      border: 1px solid rgba(212, 175, 55, 0.55);
+      padding: 7px 12px;
+      border-radius: 18px;
+      font-size: 0.8rem;
+      font-weight: bold;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .music-chip.selected {
+      background: #d4af37;
+      color: #000;
+      border-color: #fff;
     }
 
     /* ============================================================
@@ -632,6 +694,19 @@
 
     <!-- BANDEAU STATUT VOCAL (EXCLUSIF ID 0) -->
     <div id="voice-status-banner">🎙️ Appuyez sur « Parler » et décrivez le décor voulu !</div>
+
+    <!-- PASTILLES AMBIANCE MUSICALE WIKIMEDIA COMMONS (EXCLUSIF ID 0) -->
+    <div id="music-chips-bar">
+      <button class="music-chip selected" data-style="none" onclick="choisirAmbianceWikimedia('none', this)">🔇 Sans son</button>
+      <button class="music-chip" data-style="epique" onclick="choisirAmbianceWikimedia('epique', this)">⚔️ Épique</button>
+      <button class="music-chip" data-style="drole" onclick="choisirAmbianceWikimedia('drole', this)">😂 Drôle</button>
+      <button class="music-chip" data-style="magique" onclick="choisirAmbianceWikimedia('magique', this)">✨ Magique</button>
+      <button class="music-chip" data-style="suspense" onclick="choisirAmbianceWikimedia('suspense', this)">👻 Suspense</button>
+      <button class="music-chip" data-style="classique" onclick="choisirAmbianceWikimedia('classique', this)">🎻 Classique</button>
+    </div>
+
+    <!-- LECTEUR AUDIO CACHÉ POUR LA MUSIQUE WIKIMEDIA (EXCLUSIF ID 0) -->
+    <audio id="bg-music-audio" loop crossorigin="anonymous"></audio>
     
     <video id="webcam-feed" playsinline autoplay muted></video>
     <video id="background-video" playsinline autoplay loop muted crossorigin="anonymous"></video>
@@ -647,8 +722,9 @@
     </div>
 
     <div class="ar-controls" id="ar-controls-bar">
-      <!-- BOUTON MICRO EXCLUSIF ID 0 -->
+      <!-- BOUTONS MICRO & MUSIQUE EXCLUSIFS ID 0 -->
       <button class="btn-voice" id="btn-voice-mic" style="display: none;" onclick="demarrerEcouteVocale(); masquerGuidageRA();">🎙️ Parler</button>
+      <button class="btn-music-toggle" id="btn-music-toggle" style="display: none;" onclick="basculerPanneauMusique()">🎵</button>
       <button class="btn-capture" onclick="telechargerPhoto(); masquerGuidageRA();">📸 Photo</button>
       <button class="btn-record" id="btn-rec" onclick="basculerEnregistrement(); masquerGuidageRA();">🎥 Filmer</button>
     </div>
@@ -1038,12 +1114,15 @@
       history.pushState({ arOuvert: true }, "");
 
       const btnMic = document.getElementById('btn-voice-mic');
+      const btnMusic = document.getElementById('btn-music-toggle');
       const voiceBanner = document.getElementById('voice-status-banner');
       if (parcoursId === '0') {
         if (btnMic) btnMic.style.display = 'inline-block';
+        if (btnMusic) btnMusic.style.display = 'inline-block';
         if (voiceBanner) voiceBanner.style.display = 'block';
       } else {
         if (btnMic) btnMic.style.display = 'none';
+        if (btnMusic) btnMusic.style.display = 'none';
         if (voiceBanner) voiceBanner.style.display = 'none';
       }
 
@@ -1156,6 +1235,7 @@
       masquerGuidageRA();
       if (isRecording) basculerEnregistrement();
       arreterEcouteVocale();
+      arreterMusiqueWikimedia();
       
       const arOverlay = document.getElementById('ar-overlay');
       if (bgVideoElement) bgVideoElement.pause();
@@ -1220,13 +1300,50 @@
         const mimeType = obtenirMimeTypeVideo();
         const canvasStream = canvasElement.captureStream(30);
 
-        try {
-          const audioStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-          if (audioStream && audioStream.getAudioTracks().length > 0) {
-            canvasStream.addTrack(audioStream.getAudioTracks()[0]);
+        // Mixage audio (micro + musique Wikimedia si active sur ID 0)
+        const bgAudioEl = document.getElementById('bg-music-audio');
+        const hasBgMusic = (parcoursId === '0' && bgAudioEl && bgAudioEl.src && !bgAudioEl.paused);
+
+        if (hasBgMusic && (window.AudioContext || window.webkitAudioContext)) {
+          try {
+            if (!bgAudioCtx) {
+              const AudioCtx = window.AudioContext || window.webkitAudioContext;
+              bgAudioCtx = new AudioCtx();
+              bgAudioSourceNode = bgAudioCtx.createMediaElementSource(bgAudioEl);
+              bgAudioDestNode = bgAudioCtx.createMediaStreamDestination();
+              bgAudioSourceNode.connect(bgAudioCtx.destination);
+              bgAudioSourceNode.connect(bgAudioDestNode);
+            }
+            if (bgAudioCtx.state === 'suspended') await bgAudioCtx.resume();
+
+            const mixedAudioCtx = bgAudioCtx;
+            const recDest = mixedAudioCtx.createMediaStreamDestination();
+            bgAudioSourceNode.connect(recDest);
+
+            try {
+              const micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+              const micSource = mixedAudioCtx.createMediaStreamSource(micStream);
+              micSource.connect(recDest);
+            } catch (micErr) {}
+
+            recDest.stream.getAudioTracks().forEach(track => canvasStream.addTrack(track));
+          } catch (mixErr) {
+            try {
+              const audioStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+              if (audioStream && audioStream.getAudioTracks().length > 0) {
+                canvasStream.addTrack(audioStream.getAudioTracks()[0]);
+              }
+            } catch (e) {}
           }
-        } catch (audioErr) {
-          console.log("Audio non disponible ou refusé, enregistrement vidéo seul :", audioErr);
+        } else {
+          try {
+            const audioStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            if (audioStream && audioStream.getAudioTracks().length > 0) {
+              canvasStream.addTrack(audioStream.getAudioTracks()[0]);
+            }
+          } catch (audioErr) {
+            console.log("Audio non disponible ou refusé, enregistrement vidéo seul :", audioErr);
+          }
         }
 
         try {
@@ -1274,13 +1391,120 @@
     }
 
     /* =====================================================================
-       MODULE EXCLUSIF ID 0 : DÉCOR VOCAL EN DIRECT (POLLINATIONS.AI)
+       MODULE EXCLUSIF ID 0 : DÉCOR VOCAL (POLLINATIONS) + MUSIQUE WIKIMEDIA
        ===================================================================== */
     let voiceRecognition = null;
     let isListeningVoice = false;
     let currentVoiceBlobUrl = null;
     let texteCapture = '';
     let silenceTimer = null;
+
+    // Variables musique Wikimedia Commons
+    let bgAudioCtx = null;
+    let bgAudioSourceNode = null;
+    let bgAudioDestNode = null;
+    let currentMusicBlobUrl = null;
+    const cacheAudioWikimedia = {};
+
+    const REQUETES_AUDIO_WIKIMEDIA = {
+      epique: 'epic orchestral music',
+      drole: 'funny comedy cartoon music',
+      magique: 'harp magic fairy music',
+      suspense: 'dark suspense mystery ambient',
+      classique: 'mozart beethoven classical piano'
+    };
+
+    function basculerPanneauMusique() {
+      if (parcoursId !== '0') return;
+      const bar = document.getElementById('music-chips-bar');
+      if (!bar) return;
+      bar.style.display = (bar.style.display === 'flex') ? 'none' : 'flex';
+    }
+
+    function arreterMusiqueWikimedia() {
+      const audioEl = document.getElementById('bg-music-audio');
+      if (audioEl) {
+        audioEl.pause();
+        audioEl.removeAttribute('src');
+        audioEl.load();
+      }
+      if (currentMusicBlobUrl) {
+        URL.revokeObjectURL(currentMusicBlobUrl);
+        currentMusicBlobUrl = null;
+      }
+      const btnMusic = document.getElementById('btn-music-toggle');
+      if (btnMusic) btnMusic.classList.remove('active');
+    }
+
+    async function choisirAmbianceWikimedia(style, btnEl) {
+      if (parcoursId !== '0') return;
+      const banner = document.getElementById('voice-status-banner');
+      const btnMusic = document.getElementById('btn-music-toggle');
+      const bar = document.getElementById('music-chips-bar');
+
+      document.querySelectorAll('.music-chip').forEach(c => c.classList.remove('selected'));
+      if (btnEl) btnEl.classList.add('selected');
+
+      if (style === 'none') {
+        arreterMusiqueWikimedia();
+        if (bar) bar.style.display = 'none';
+        if (banner) banner.textContent = '🔇 Ambiance coupée';
+        return;
+      }
+
+      if (banner) {
+        banner.style.display = 'block';
+        banner.textContent = `🎵 Recherche d'une ambiance « ${style} »...`;
+      }
+
+      try {
+        if (!cacheAudioWikimedia[style] || cacheAudioWikimedia[style].length === 0) {
+          const q = REQUETES_AUDIO_WIKIMEDIA[style] || 'instrumental music';
+          const apiUrl = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrsearch=${encodeURIComponent(q + ' filetype:audio')}&gsrlimit=15&prop=imageinfo&iiprop=url|mime&format=json&origin=*`;
+          const res = await fetch(apiUrl);
+          const json = await res.json();
+          const pages = json && json.query && json.query.pages ? Object.values(json.query.pages) : [];
+
+          cacheAudioWikimedia[style] = pages
+            .map(p => {
+              const info = p.imageinfo && p.imageinfo[0];
+              if (!info || !info.url) return null;
+              const okFormat = /\.(mp3|ogg|wav)$/i.test(info.url);
+              if (!okFormat) return null;
+              return { titre: p.title.replace(/^File:/i, '').replace(/\.(mp3|ogg|wav)$/i, '').replace(/_/g, ' '), url: info.url };
+            })
+            .filter(Boolean);
+        }
+
+        const liste = cacheAudioWikimedia[style] || [];
+        if (liste.length === 0) {
+          if (banner) banner.textContent = '⚠️ Aucun son trouvé pour ce style.';
+          return;
+        }
+
+        const choix = liste[Math.floor(Math.random() * liste.length)];
+        const audioRes = await fetch(choix.url, { mode: 'cors' });
+        if (!audioRes.ok) throw new Error('Audio inaccessible');
+        const blob = await audioRes.blob();
+
+        if (currentMusicBlobUrl) URL.revokeObjectURL(currentMusicBlobUrl);
+        currentMusicBlobUrl = URL.createObjectURL(blob);
+
+        const audioEl = document.getElementById('bg-music-audio');
+        audioEl.src = currentMusicBlobUrl;
+        audioEl.volume = 0.7;
+        await audioEl.play();
+
+        if (btnMusic) btnMusic.classList.add('active');
+        if (bar) bar.style.display = 'none';
+        if (banner) {
+          const titreCourt = choix.titre.length > 34 ? choix.titre.slice(0, 33) + '…' : choix.titre;
+          banner.textContent = `🎵 En cours : ${titreCourt}`;
+        }
+      } catch (err) {
+        if (banner) banner.textContent = '⚠️ Impossible de charger ce son, réessayez.';
+      }
+    }
 
     function ouvrirExperienceVocale() {
       if (parcoursId !== '0') return;

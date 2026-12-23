@@ -1279,6 +1279,8 @@
     let voiceRecognition = null;
     let isListeningVoice = false;
     let currentVoiceBlobUrl = null;
+    let texteCapture = '';
+    let silenceTimer = null;
 
     function ouvrirExperienceVocale() {
       if (parcoursId !== '0') return;
@@ -1286,6 +1288,10 @@
     }
 
     function arreterEcouteVocale() {
+      if (silenceTimer) {
+        clearTimeout(silenceTimer);
+        silenceTimer = null;
+      }
       if (voiceRecognition && isListeningVoice) {
         try { voiceRecognition.stop(); } catch (e) {}
       }
@@ -1304,7 +1310,7 @@
         banner.textContent = `✨ Création de « ${texteDemande} »...`;
       }
 
-      const prompt = `${texteDemande}, realistic cinematic photo, dramatic lighting`;
+      const prompt = `${texteDemande}, bright vibrant lighting, sunny daylight, warm golden glow, rich colorful details, well-lit cinematic photo, magical wondrous atmosphere, no dark shadows`;
       const seed = Math.floor(Math.random() * 100000);
       const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt)}?width=720&height=1280&nologo=true&seed=${seed}`;
 
@@ -1326,6 +1332,15 @@
       }
     }
 
+    function envoyerDemandeVocale() {
+      const phrase = texteCapture.trim();
+      texteCapture = '';
+      arreterEcouteVocale();
+      if (phrase) {
+        genererDecorPollinations(phrase);
+      }
+    }
+
     function demarrerEcouteVocale() {
       if (parcoursId !== '0') return;
       const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -1340,32 +1355,63 @@
         return;
       }
 
+      // Si déjà en train d'écouter, appuyer sur Envoyer valide et envoie la phrase tout de suite
       if (isListeningVoice) {
-        arreterEcouteVocale();
+        envoyerDemandeVocale();
         return;
       }
+
+      texteCapture = '';
 
       if (!voiceRecognition) {
         voiceRecognition = new SpeechRec();
         voiceRecognition.lang = 'fr-FR';
-        voiceRecognition.interimResults = false;
-        voiceRecognition.maxAlternatives = 1;
+        voiceRecognition.interimResults = true;
+        voiceRecognition.continuous = true;
+        voiceRecognition.maxAlternatives = 3;
 
         voiceRecognition.onresult = (event) => {
-          const phrase = event.results[0][0].transcript.trim();
-          arreterEcouteVocale();
-          if (phrase) {
-            genererDecorPollinations(phrase);
+          let finalText = '';
+          let interimText = '';
+
+          for (let i = 0; i < event.results.length; i++) {
+            const transcript = event.results[i][0].transcript;
+            if (event.results[i].isFinal) {
+              finalText += transcript + ' ';
+            } else {
+              interimText += transcript;
+            }
           }
+
+          texteCapture = (finalText + interimText).trim();
+
+          if (banner && texteCapture) {
+            banner.style.display = 'block';
+            banner.textContent = `🎙️ « ${texteCapture} »`;
+          }
+
+          // Réinitialise le minuteur : envoie automatiquement après 1,8s de silence
+          if (silenceTimer) clearTimeout(silenceTimer);
+          silenceTimer = setTimeout(() => {
+            if (texteCapture.trim().length > 0) {
+              envoyerDemandeVocale();
+            }
+          }, 1800);
         };
 
         voiceRecognition.onerror = () => {
           arreterEcouteVocale();
-          if (banner) banner.textContent = "🎙️ Je n'ai pas bien entendu, réessayez.";
+          if (banner && !texteCapture) {
+            banner.textContent = "🎙️ Je n'ai pas bien entendu, réessayez.";
+          }
         };
 
         voiceRecognition.onend = () => {
-          arreterEcouteVocale();
+          if (texteCapture.trim().length > 0) {
+            envoyerDemandeVocale();
+          } else {
+            arreterEcouteVocale();
+          }
         };
       }
 
@@ -1374,11 +1420,11 @@
         isListeningVoice = true;
         if (btnMic) {
           btnMic.classList.add('listening');
-          btnMic.textContent = '🛑 Stop';
+          btnMic.textContent = '🛑 Envoyer';
         }
         if (banner) {
           banner.style.display = 'block';
-          banner.textContent = '🎙️ Je vous écoute… décrivez votre décor !';
+          banner.textContent = '🎙️ Je vous écoute… parlez normalement !';
         }
       } catch (e) {}
     }

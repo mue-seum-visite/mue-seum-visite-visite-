@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -1407,11 +1406,11 @@
     const cacheAudioWikimedia = {};
 
     const REQUETES_AUDIO_WIKIMEDIA = {
-      epique: 'epic orchestral music',
-      drole: 'funny comedy cartoon music',
-      magique: 'harp magic fairy music',
-      suspense: 'dark suspense mystery ambient',
-      classique: 'mozart beethoven classical piano'
+      epique: 'orchestra march symphony',
+      drole: 'comedy ragtime pizzicato',
+      magique: 'harp celesta flute',
+      suspense: 'organ minor dramatic',
+      classique: 'mozart beethoven chopin'
     };
 
     function basculerPanneauMusique() {
@@ -1459,8 +1458,8 @@
 
       try {
         if (!cacheAudioWikimedia[style] || cacheAudioWikimedia[style].length === 0) {
-          const q = REQUETES_AUDIO_WIKIMEDIA[style] || 'instrumental music';
-          const apiUrl = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrsearch=${encodeURIComponent(q + ' filetype:audio')}&gsrlimit=15&prop=imageinfo&iiprop=url|mime&format=json&origin=*`;
+          const q = REQUETES_AUDIO_WIKIMEDIA[style] || 'music';
+          const apiUrl = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrsearch=${encodeURIComponent(q + ' incategory:Audio_files_of_music')}&gsrlimit=25&prop=imageinfo&iiprop=url|mime&format=json&origin=*`;
           const res = await fetch(apiUrl);
           const json = await res.json();
           const pages = json && json.query && json.query.pages ? Object.values(json.query.pages) : [];
@@ -1469,9 +1468,9 @@
             .map(p => {
               const info = p.imageinfo && p.imageinfo[0];
               if (!info || !info.url) return null;
-              const okFormat = /\.(mp3|ogg|wav)$/i.test(info.url);
+              const okFormat = /\.(mp3|ogg|oga|wav)$/i.test(info.url);
               if (!okFormat) return null;
-              return { titre: p.title.replace(/^File:/i, '').replace(/\.(mp3|ogg|wav)$/i, '').replace(/_/g, ' '), url: info.url };
+              return { titre: p.title.replace(/^File:/i, '').replace(/\.(mp3|ogg|oga|wav)$/i, '').replace(/_/g, ' '), url: info.url };
             })
             .filter(Boolean);
         }
@@ -1965,208 +1964,4 @@
           detection.faceBlendshapes[0].categories.forEach(c => {
             shapes[c.categoryName] = c.score;
           });
-          sourire = ((shapes.mouthSmileLeft || 0) + (shapes.mouthSmileRight || 0)) / 2;
-          boucheOuverte = shapes.jawOpen || 0;
-          sourcilsHaut = shapes.browInnerUp || 0;
-        }
-
-        let inclinaison = 0;
-        let ratioAllongement = 1.25;
-        let ratioMachoire = 0.78;
-
-        if (detection && detection.faceLandmarks && detection.faceLandmarks[0]) {
-          const lm = detection.faceLandmarks[0];
-          const nez = lm[1];
-          const front = lm[10];
-          const menton = lm[152];
-          const joueG = lm[234];
-          const joueD = lm[454];
-          const machoireG = lm[172];
-          const machoireD = lm[397];
-
-          const largeurVisage = Math.max(0.01, Math.hypot(joueD.x - joueG.x, joueD.y - joueG.y));
-          const hauteurVisage = Math.max(0.01, Math.hypot(menton.x - front.x, menton.y - front.y));
-          const largeurMachoire = Math.hypot(machoireD.x - machoireG.x, machoireD.y - machoireG.y);
-
-          const milieu = (joueG.x + joueD.x) / 2;
-          inclinaison = Math.abs(nez.x - milieu) / largeurVisage;
-          ratioAllongement = hauteurVisage / largeurVisage;
-          ratioMachoire = largeurMachoire / largeurVisage;
-        }
-
-        if (boucheOuverte > 0.30 || sourcilsHaut > 0.42) {
-          categorie = 'surprise';
-          scoreRessemblance = Math.min(98, Math.round(88 + boucheOuverte * 16));
-        } else if (sourire > 0.26) {
-          categorie = 'sourire';
-          scoreRessemblance = Math.min(97, Math.round(87 + sourire * 15));
-        } else if (inclinaison > 0.12) {
-          categorie = 'profil';
-          scoreRessemblance = Math.min(96, Math.round(86 + inclinaison * 38));
-        } else if (ratioAllongement > 1.32) {
-          categorie = 'ovale';
-          scoreRessemblance = Math.min(96, Math.round(85 + (ratioAllongement - 1.2) * 35));
-        } else if (ratioMachoire > 0.81) {
-          categorie = 'noble';
-          scoreRessemblance = Math.min(96, Math.round(86 + (ratioMachoire - 0.75) * 60));
-        } else {
-          categorie = 'intense';
-          scoreRessemblance = 92;
-        }
-      } catch (e) {
-        const cats = ['sourire', 'profil', 'noble', 'ovale', 'intense', 'surprise'];
-        categorie = cats[Math.floor(Math.random() * cats.length)];
-        scoreRessemblance = 90;
-      }
-
-      scanStatus.textContent = '🏛️ Chargement du portrait correspondant...';
-
-      const debutScan = Date.now();
-      const candidats = await obtenirCandidatsWikimedia(categorie);
-
-      let tableauChoisi = candidats[0];
-      let peintureImg = null;
-
-      // Teste jusqu'à 6 candidats jusqu'à obtenir une image réellement chargée et décodée
-      for (let i = 0; i < Math.min(6, candidats.length); i++) {
-        const imgTest = await chargerImageTableau(candidats[i].url);
-        if (imgTest && imgTest.width > 0) {
-          tableauChoisi = candidats[i];
-          peintureImg = imgTest;
-          historiquesUrls.add(tableauChoisi.url);
-          break;
-        }
-      }
-
-      // Garantit au moins 2 secondes d'animation de scan
-      const resteAttente = Math.max(0, 2000 - (Date.now() - debutScan));
-      setTimeout(async () => {
-        await dessinerCarteSosie(selfieSnap, peintureImg, tableauChoisi, scoreRessemblance);
-        scanLine.style.display = 'none';
-        scanStatus.style.display = 'none';
-        document.getElementById('sosie-camera-box').style.display = 'none';
-        document.getElementById('sosie-capture-actions').style.display = 'none';
-        document.getElementById('sosie-result-box').style.display = 'flex';
-      }, resteAttente);
-    }
-
-    function dessinerImageRecadree(c, img, x, y, w, h) {
-      const ratioImg = img.width / img.height;
-      const ratioZone = w / h;
-      let sx = 0, sy = 0, sw = img.width, sh = img.height;
-      if (ratioImg > ratioZone) {
-        sw = img.height * ratioZone;
-        sx = (img.width - sw) / 2;
-      } else {
-        sh = img.width / ratioZone;
-        sy = (img.height - sh) / 2;
-      }
-      c.drawImage(img, sx, sy, sw, sh, x, y, w, h);
-    }
-
-    function couperTexte(texte, maxChars) {
-      if (!texte) return '';
-      return texte.length > maxChars ? texte.slice(0, maxChars - 1) + '…' : texte;
-    }
-
-    async function dessinerCarteSosie(selfieCanvas, peintureImg, tableau, score) {
-      const card = document.getElementById('sosie-card-canvas');
-      const W = 900;
-      const H = 750;
-      card.width = W;
-      card.height = H;
-      const c = card.getContext('2d');
-
-      // Fond noir profond façon galerie
-      const grad = c.createLinearGradient(0, 0, 0, H);
-      grad.addColorStop(0, '#1c1a15');
-      grad.addColorStop(1, '#070707');
-      c.fillStyle = grad;
-      c.fillRect(0, 0, W, H);
-
-      // Bordure dorée extérieure
-      c.strokeStyle = '#d4af37';
-      c.lineWidth = 8;
-      c.strokeRect(14, 14, W - 28, H - 28);
-
-      // Titre haut
-      c.fillStyle = '#d4af37';
-      c.font = 'bold 30px -apple-system, BlinkMacSystemFont, sans-serif';
-      c.textAlign = 'center';
-      c.fillText(`COMPATIBILITÉ ARTISTIQUE : ${score} %`, W / 2, 66);
-
-      // Deux cadres côte à côte (Selfie à gauche, Tableau à droite)
-      const boxY = 92;
-      const boxW = 395;
-      const boxH = 470;
-      const leftX = 40;
-      const rightX = W - 40 - boxW;
-
-      dessinerImageRecadree(c, selfieCanvas, leftX, boxY, boxW, boxH);
-      c.strokeStyle = '#d4af37';
-      c.lineWidth = 5;
-      c.strokeRect(leftX, boxY, boxW, boxH);
-
-      if (peintureImg) {
-        dessinerImageRecadree(c, peintureImg, rightX, boxY, boxW, boxH);
-      } else {
-        c.fillStyle = '#222';
-        c.fillRect(rightX, boxY, boxW, boxH);
-      }
-      c.strokeStyle = '#d4af37';
-      c.lineWidth = 5;
-      c.strokeRect(rightX, boxY, boxW, boxH);
-
-      // Badge central "≈"
-      c.fillStyle = '#d4af37';
-      c.beginPath();
-      c.arc(W / 2, boxY + boxH / 2, 28, 0, Math.PI * 2);
-      c.fill();
-      c.fillStyle = '#000';
-      c.font = '900 32px -apple-system, sans-serif';
-      c.fillText('≈', W / 2, boxY + boxH / 2 + 11);
-
-      // Titre du tableau, musée/artiste & phrase humoristique
-      c.fillStyle = '#ffffff';
-      c.font = 'bold 25px -apple-system, sans-serif';
-      c.fillText(couperTexte(tableau.titre, 52), W / 2, 612);
-
-      c.fillStyle = '#d4af37';
-      c.font = 'bold 19px -apple-system, sans-serif';
-      c.fillText(couperTexte(tableau.artiste, 64), W / 2, 644);
-
-      c.fillStyle = '#e0e0e0';
-      c.font = 'italic 19px -apple-system, sans-serif';
-      c.fillText(`« ${couperTexte(tableau.blague, 72)} »`, W / 2, 678);
-
-      // Signature MUE.SÉUM
-      c.fillStyle = '#d4af37';
-      c.font = 'bold 18px -apple-system, sans-serif';
-      c.fillText('✨ MUE.SÉUM — Voyage dans le temps', W / 2, 716);
-    }
-
-    function partagerCarteSosie() {
-      const card = document.getElementById('sosie-card-canvas');
-      card.toBlob(async (blob) => {
-        if (!blob) return;
-        const file = new File([blob], `mueseum-sosie-${Date.now()}.png`, { type: 'image/png' });
-
-        if (navigator.canShare && navigator.canShare({ files: [file] })) {
-          try {
-            await navigator.share({
-              files: [file],
-              title: 'Mon sosie en tableau - MUE.SÉUM',
-              text: 'Regarde le tableau célèbre qui me ressemble sur MUE.SÉUM !'
-            });
-          } catch (e) {}
-        } else {
-          const a = document.createElement('a');
-          a.href = URL.createObjectURL(blob);
-          a.download = 'mueseum-sosie-tableau.png';
-          a.click();
-        }
-      }, 'image/png');
-    }
-  </script>
-</body>
-</html>
+          sourire

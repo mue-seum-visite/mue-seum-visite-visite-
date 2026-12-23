@@ -645,8 +645,8 @@
           if (titleEl) titleEl.textContent = data.titre;
           initialiserCarte(data);
 
-          // Déclenchement exclusif pour ID 0 ou mode_sosie
-          if (parcoursId === '0' || data.mode_sosie) {
+          // Déclenchement exclusif pour ID 1 ou mode_sosie
+          if (parcoursId === '1' || data.mode_sosie) {
             fermerBulleDepart();
             ouvrirSosieTableau();
           }
@@ -654,7 +654,7 @@
         .catch(() => {
           const titleEl = document.getElementById('parcours-title');
           if (titleEl) titleEl.textContent = "Erreur de chargement";
-          if (parcoursId === '0') {
+          if (parcoursId === '1') {
             fermerBulleDepart();
             ouvrirSosieTableau();
           }
@@ -805,7 +805,7 @@
         const avecSon = pt.avec_son ? true : false;
         
         let boutonHtml = '';
-        if (parcoursId === '0' || data.mode_sosie) {
+        if (parcoursId === '1' || data.mode_sosie) {
           boutonHtml = `<button class="btn-ar" onclick="ouvrirSosieTableau()">🎨 Lancer le scanner sosie</button>`;
         } else if (pt.isGpsFinal && pt.gpsUrl) {
           boutonHtml = `<a href="${pt.gpsUrl}" target="_blank" class="btn-gps-final">📍 Me rendre à la balade</a>`;
@@ -814,7 +814,7 @@
         }
 
         // Question de repérage sur le parcours uniquement dans le Point 1 (hors mode sosie)
-        const questionSurPlaceHtml = (index === 0 && parcoursId !== '0' && !data.mode_sosie)
+        const questionSurPlaceHtml = (index === 0 && parcoursId !== '1' && !data.mode_sosie)
           ? `<div id="popup-gps-question" class="popup-gps-box">
                <div>📍 <b>Êtes-vous sur place ?</b></div>
                <div style="font-size: 0.74rem; color: #ccc; margin-top: 2px;">Afficher ma flèche rouge sur le tracé</div>
@@ -1176,7 +1176,7 @@
     }
 
     /* =====================================================================
-       MODULE EXCLUSIF ID 0 : SOSIE EN TABLEAU (Wikimedia 500px + Blob Loader)
+       MODULE EXCLUSIF ID 1 : SOSIE EN TABLEAU (Wikimedia 500px + Blob Loader)
        ===================================================================== */
     let sosieStream = null;
     let faceLandmarkerInstance = null;
@@ -1277,7 +1277,7 @@
       ]
     };
 
-    if (parcoursId === '0') {
+    if (parcoursId === '1') {
       const btnSosie = document.getElementById('btn-open-sosie');
       if (btnSosie) btnSosie.style.display = 'inline-block';
     }
@@ -1409,7 +1409,7 @@
     }
 
     async function ouvrirSosieTableau() {
-      if (parcoursId !== '0') return;
+      if (parcoursId !== '1') return;
       const overlay = document.getElementById('sosie-overlay');
       overlay.style.display = 'flex';
       history.pushState({ sosieOuvert: true }, '');

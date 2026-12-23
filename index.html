@@ -114,6 +114,10 @@
       background-color: #ffffff;
       color: #000000;
     }
+    .btn-discover-video {
+      background-color: #d4af37;
+      color: #000000;
+    }
     .no-result {
       text-align: center;
       color: #777;
@@ -324,12 +328,20 @@
       }
 
       liste.forEach(item => {
+        const isIdZero = String(item.id) === '0';
+        const detailsHtml = isIdZero
+          ? ''
+          : `<div class="card-details">${item.lieu} • ${item.dist} • ${item.dur}</div>`;
+        const btnHtml = isIdZero
+          ? `<a href="vue-parcours.html?id=${item.id}" class="btn-discover btn-discover-video">🎥 Démarrer ma vidéo</a>`
+          : `<a href="vue-parcours.html?id=${item.id}" class="btn-discover">🗺️ Découvrir ce parcours</a>`;
+
         container.innerHTML += `
           <div class="route-card">
             <div class="card-title">${item.titre}</div>
             ${item.image ? `<img src="${item.image}" class="card-img" alt="">` : ''}
-            <div class="card-details">${item.lieu} • ${item.dist} • ${item.dur}</div>
-            <a href="vue-parcours.html?id=${item.id}" class="btn-discover">🗺️ Découvrir ce parcours</a>
+            ${detailsHtml}
+            ${btnHtml}
           </div>
         `;
       });
@@ -339,7 +351,7 @@
       const recherche = document.getElementById('search-input').value.toLowerCase();
       const resultats = parcoursData.filter(item => 
         item.titre.toLowerCase().includes(recherche) || 
-        item.lieu.toLowerCase().includes(recherche)
+        (item.lieu && item.lieu.toLowerCase().includes(recherche))
       );
       afficherParcours(resultats);
     }

@@ -367,7 +367,7 @@
     }
 
     /* ============================================================
-       STYLES EXCLUSIFS ID 0 : DÉCOR VOCAL IA + AMBIANCE MUSICALE
+       STYLES EXCLUSIFS ID 0 : DÉCOR VOCAL IA + RECHERCHE AUDIUS
        ============================================================ */
     #btn-open-voice-ar {
       display: none;
@@ -445,7 +445,7 @@
       color: #000;
     }
 
-    #music-chips-bar {
+    #music-search-panel {
       display: none;
       position: absolute;
       bottom: calc(158px + env(safe-area-inset-bottom));
@@ -453,34 +453,101 @@
       transform: translateX(-50%);
       width: calc(100% - 28px);
       max-width: 390px;
-      background: rgba(18, 18, 20, 0.92);
+      background: rgba(18, 18, 20, 0.94);
       border: 1.5px solid #d4af37;
       border-radius: 18px;
-      padding: 10px;
+      padding: 12px;
       z-index: 26;
       backdrop-filter: blur(10px);
       box-shadow: 0 8px 24px rgba(0,0,0,0.85);
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 7px;
+      flex-direction: column;
+      gap: 8px;
     }
 
-    .music-chip {
-      background: rgba(255, 255, 255, 0.1);
+    .music-search-row {
+      display: flex;
+      gap: 6px;
+      width: 100%;
+    }
+
+    #audius-search-input {
+      flex: 1;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(212, 175, 55, 0.6);
+      border-radius: 16px;
+      padding: 8px 12px;
       color: #fff;
-      border: 1px solid rgba(212, 175, 55, 0.55);
-      padding: 7px 12px;
-      border-radius: 18px;
-      font-size: 0.8rem;
-      font-weight: bold;
-      cursor: pointer;
-      transition: background 0.15s, color 0.15s;
+      font-size: 0.85rem;
+      outline: none;
     }
 
-    .music-chip.selected {
+    #audius-search-input::placeholder {
+      color: #bbb;
+    }
+
+    .btn-audius-go {
       background: #d4af37;
       color: #000;
-      border-color: #fff;
+      border: none;
+      border-radius: 16px;
+      padding: 8px 14px;
+      font-weight: bold;
+      font-size: 0.82rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-audius-stop {
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      border-radius: 16px;
+      padding: 6px 10px;
+      font-size: 0.78rem;
+      cursor: pointer;
+      align-self: flex-end;
+    }
+
+    #audius-results-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 190px;
+      overflow-y: auto;
+    }
+
+    .audius-track-btn {
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      border: 1px solid rgba(212, 175, 55, 0.4);
+      border-radius: 12px;
+      padding: 8px 10px;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .audius-track-btn:active {
+      background: rgba(212, 175, 55, 0.3);
+    }
+
+    .audius-track-title {
+      font-size: 0.82rem;
+      font-weight: bold;
+      color: #ffd700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .audius-track-artist {
+      font-size: 0.73rem;
+      color: #ccc;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     /* ============================================================
@@ -686,17 +753,17 @@
     <!-- BANDEAU STATUT VOCAL (EXCLUSIF ID 0) -->
     <div id="voice-status-banner">🎙️ Appuyez sur « Parler » et décrivez le décor voulu !</div>
 
-    <!-- PASTILLES AMBIANCE MUSICALE WIKIMEDIA COMMONS (EXCLUSIF ID 0) -->
-    <div id="music-chips-bar">
-      <button class="music-chip selected" data-style="none" onclick="choisirAmbianceWikimedia('none', this)">🔇 Sans son</button>
-      <button class="music-chip" data-style="epique" onclick="choisirAmbianceWikimedia('epique', this)">⚔️ Épique</button>
-      <button class="music-chip" data-style="drole" onclick="choisirAmbianceWikimedia('drole', this)">😂 Drôle</button>
-      <button class="music-chip" data-style="magique" onclick="choisirAmbianceWikimedia('magique', this)">✨ Magique</button>
-      <button class="music-chip" data-style="suspense" onclick="choisirAmbianceWikimedia('suspense', this)">👻 Suspense</button>
-      <button class="music-chip" data-style="classique" onclick="choisirAmbianceWikimedia('classique', this)">🎻 Classique</button>
+    <!-- BARRE DE RECHERCHE MUSIQUE AUDIUS (EXCLUSIF ID 0) -->
+    <div id="music-search-panel">
+      <div class="music-search-row">
+        <input type="text" id="audius-search-input" placeholder="Ex : épique, piano, drôle, techno..." onkeydown="if(event.key==='Enter'){rechercherMusiqueAudius();}" />
+        <button class="btn-audius-go" onclick="rechercherMusiqueAudius()">Chercher</button>
+      </div>
+      <div id="audius-results-list"></div>
+      <button class="btn-audius-stop" onclick="arreterMusiqueAudius(true)">🔇 Couper le son</button>
     </div>
 
-    <!-- LECTEUR AUDIO CACHÉ POUR LA MUSIQUE WIKIMEDIA (EXCLUSIF ID 0) -->
+    <!-- LECTEUR AUDIO CACHÉ POUR LA MUSIQUE AUDIUS (EXCLUSIF ID 0) -->
     <audio id="bg-music-audio" loop crossorigin="anonymous"></audio>
     
     <video id="webcam-feed" playsinline autoplay muted></video>
@@ -1206,7 +1273,7 @@
       masquerGuidageRA();
       if (isRecording) basculerEnregistrement();
       arreterEcouteVocale();
-      arreterMusiqueWikimedia();
+      arreterMusiqueAudius(false);
       
       const arOverlay = document.getElementById('ar-overlay');
       if (bgVideoElement) bgVideoElement.pause();
@@ -1361,7 +1428,7 @@
     }
 
     /* =====================================================================
-       MODULE EXCLUSIF ID 0 : DÉCOR VOCAL (POLLINATIONS) + MUSIQUE WIKIMEDIA
+       MODULE EXCLUSIF ID 0 : DÉCOR VOCAL (POLLINATIONS) + RECHERCHE AUDIUS
        ===================================================================== */
     let voiceRecognition = null;
     let isListeningVoice = false;
@@ -1372,106 +1439,117 @@
     let bgAudioCtx = null;
     let bgAudioSourceNode = null;
     let bgAudioDestNode = null;
-    let currentMusicBlobUrl = null;
-    const cacheAudioWikimedia = {};
-
-    const REQUETES_AUDIO_WIKIMEDIA = {
-      epique: 'orchestra march symphony',
-      drole: 'comedy ragtime pizzicato',
-      magique: 'harp celesta flute',
-      suspense: 'organ minor dramatic',
-      classique: 'mozart beethoven chopin'
-    };
+    let audiusHostCache = null;
 
     function basculerPanneauMusique() {
       if (parcoursId !== '0') return;
-      const bar = document.getElementById('music-chips-bar');
-      if (!bar) return;
-      bar.style.display = (bar.style.display === 'flex') ? 'none' : 'flex';
+      const panel = document.getElementById('music-search-panel');
+      if (!panel) return;
+      const estOuvert = (panel.style.display === 'flex');
+      panel.style.display = estOuvert ? 'none' : 'flex';
+      if (!estOuvert) {
+        const input = document.getElementById('audius-search-input');
+        if (input) input.focus();
+      }
     }
 
-    function arreterMusiqueWikimedia() {
+    function arreterMusiqueAudius(fermerPanneau) {
       const audioEl = document.getElementById('bg-music-audio');
       if (audioEl) {
         audioEl.pause();
         audioEl.removeAttribute('src');
         audioEl.load();
       }
-      if (currentMusicBlobUrl) {
-        URL.revokeObjectURL(currentMusicBlobUrl);
-        currentMusicBlobUrl = null;
-      }
       const btnMusic = document.getElementById('btn-music-toggle');
       if (btnMusic) btnMusic.classList.remove('active');
+      if (fermerPanneau) {
+        const panel = document.getElementById('music-search-panel');
+        if (panel) panel.style.display = 'none';
+        const banner = document.getElementById('voice-status-banner');
+        if (banner) {
+          banner.style.display = 'block';
+          banner.textContent = '🔇 Musique coupée';
+        }
+      }
     }
 
-    async function choisirAmbianceWikimedia(style, btnEl) {
+    async function obtenirHostAudius() {
+      if (audiusHostCache) return audiusHostCache;
+      try {
+        const res = await fetch('https://api.audius.co');
+        const json = await res.json();
+        if (json && Array.isArray(json.data) && json.data.length > 0) {
+          audiusHostCache = json.data[0];
+          return audiusHostCache;
+        }
+      } catch (e) {}
+      audiusHostCache = 'https://discoveryprovider.audius.co';
+      return audiusHostCache;
+    }
+
+    async function rechercherMusiqueAudius() {
       if (parcoursId !== '0') return;
-      const banner = document.getElementById('voice-status-banner');
-      const btnMusic = document.getElementById('btn-music-toggle');
-      const bar = document.getElementById('music-chips-bar');
+      const input = document.getElementById('audius-search-input');
+      const list = document.getElementById('audius-results-list');
+      const query = input ? input.value.trim() : '';
 
-      document.querySelectorAll('.music-chip').forEach(c => c.classList.remove('selected'));
-      if (btnEl) btnEl.classList.add('selected');
-
-      if (style === 'none') {
-        arreterMusiqueWikimedia();
-        if (bar) bar.style.display = 'none';
-        if (banner) banner.textContent = '🔇 Ambiance coupée';
-        return;
-      }
-
-      if (banner) {
-        banner.style.display = 'block';
-        banner.textContent = `🎵 Recherche d'une ambiance « ${style} »...`;
-      }
+      if (!query || !list) return;
+      list.innerHTML = `<div style="font-size:0.8rem;color:#ffd700;text-align:center;padding:6px;">🎵 Recherche sur Audius...</div>`;
 
       try {
-        if (!cacheAudioWikimedia[style] || cacheAudioWikimedia[style].length === 0) {
-          const q = REQUETES_AUDIO_WIKIMEDIA[style] || 'music';
-          const apiUrl = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrsearch=${encodeURIComponent(q + ' incategory:Audio_files_of_music')}&gsrlimit=25&prop=imageinfo&iiprop=url|mime&format=json&origin=*`;
-          const res = await fetch(apiUrl);
-          const json = await res.json();
-          const pages = json && json.query && json.query.pages ? Object.values(json.query.pages) : [];
+        const host = await obtenirHostAudius();
+        const url = `${host}/v1/tracks/search?query=${encodeURIComponent(query)}&app_name=mueseum`;
+        const res = await fetch(url);
+        const json = await res.json();
+        const tracks = (json && Array.isArray(json.data)) ? json.data.slice(0, 6) : [];
 
-          cacheAudioWikimedia[style] = pages
-            .map(p => {
-              const info = p.imageinfo && p.imageinfo[0];
-              if (!info || !info.url) return null;
-              const okFormat = /\.(mp3|ogg|oga|wav)$/i.test(info.url);
-              if (!okFormat) return null;
-              return { titre: p.title.replace(/^File:/i, '').replace(/\.(mp3|ogg|oga|wav)$/i, '').replace(/_/g, ' '), url: info.url };
-            })
-            .filter(Boolean);
-        }
-
-        const liste = cacheAudioWikimedia[style] || [];
-        if (liste.length === 0) {
-          if (banner) banner.textContent = '⚠️ Aucun son trouvé pour ce style.';
+        if (tracks.length === 0) {
+          list.innerHTML = `<div style="font-size:0.8rem;color:#ccc;text-align:center;padding:6px;">Aucun résultat pour « ${query} ».</div>`;
           return;
         }
 
-        const choix = liste[Math.floor(Math.random() * liste.length)];
-        const audioRes = await fetch(choix.url, { mode: 'cors' });
-        if (!audioRes.ok) throw new Error('Audio inaccessible');
-        const blob = await audioRes.blob();
+        list.innerHTML = '';
+        tracks.forEach(t => {
+          const btn = document.createElement('button');
+          btn.className = 'audius-track-btn';
+          const titre = t.title || 'Sans titre';
+          const artiste = (t.user && t.user.name) ? t.user.name : 'Artiste';
+          btn.innerHTML = `<span class="audius-track-title">▶ ${titre}</span><span class="audius-track-artist">${artiste}</span>`;
+          btn.onclick = () => jouerPisteAudius(host, t.id, titre);
+          list.appendChild(btn);
+        });
+      } catch (err) {
+        list.innerHTML = `<div style="font-size:0.8rem;color:#ff8080;text-align:center;padding:6px;">⚠️ Erreur de connexion à Audius, réessayez.</div>`;
+      }
+    }
 
-        if (currentMusicBlobUrl) URL.revokeObjectURL(currentMusicBlobUrl);
-        currentMusicBlobUrl = URL.createObjectURL(blob);
+    async function jouerPisteAudius(host, trackId, titre) {
+      const banner = document.getElementById('voice-status-banner');
+      const btnMusic = document.getElementById('btn-music-toggle');
+      const panel = document.getElementById('music-search-panel');
+      const audioEl = document.getElementById('bg-music-audio');
 
-        const audioEl = document.getElementById('bg-music-audio');
-        audioEl.src = currentMusicBlobUrl;
+      if (!audioEl) return;
+
+      if (banner) {
+        banner.style.display = 'block';
+        banner.textContent = `🎵 Chargement de « ${titre} »...`;
+      }
+
+      try {
+        const streamUrl = `${host}/v1/tracks/${trackId}/stream?app_name=mueseum`;
+        audioEl.src = streamUrl;
         audioEl.volume = 0.7;
         await audioEl.play();
 
         if (btnMusic) btnMusic.classList.add('active');
-        if (bar) bar.style.display = 'none';
+        if (panel) panel.style.display = 'none';
         if (banner) {
-          const titreCourt = choix.titre.length > 34 ? choix.titre.slice(0, 33) + '…' : choix.titre;
+          const titreCourt = titre.length > 34 ? titre.slice(0, 33) + '…' : titre;
           banner.textContent = `🎵 En cours : ${titreCourt}`;
         }
       } catch (err) {
-        if (banner) banner.textContent = '⚠️ Impossible de charger ce son, réessayez.';
+        if (banner) banner.textContent = '⚠️ Impossible de lire ce titre, essayez-en un autre.';
       }
     }
 
